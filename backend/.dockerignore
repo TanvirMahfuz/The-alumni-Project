@@ -1,0 +1,39 @@
+# Dependencies (installed fresh inside the image)
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+
+# Secrets — pass these at runtime (env vars / --env-file), never bake into the image
+.env
+.env.*
+
+# Docker files themselves
+Dockerfile
+.dockerignore
+docker-compose*.yml
+compose*.yml
+
+# Deployment config for other platforms
+vercel.json
+.vercel
+
+# Notes / scratch files
+TODO.txt
+temp.txt
+
+# VCS, editor and OS clutter
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+*.swp
+
+# Logs, coverage, misc caches
+logs
+*.log
+coverage
+.nyc_output
+.cache

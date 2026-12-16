@@ -19,6 +19,10 @@ const messageSchema = new mongoose.Schema({
     },
     documents:{
       type: String,
+    },
+    // Set when the sender changes the text, so both sides can show "Edited"
+    editedAt: {
+      type: Date,
     }
   },{timestamps:true})
 

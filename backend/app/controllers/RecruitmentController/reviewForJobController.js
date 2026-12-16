@@ -8,7 +8,15 @@ export const reviewForJobController = async (req, res) => {
   try {
     // POST /:id/apply uses the URL param; POST /review sends { id } in the body
     const jobId = req.params.id || req.body.id;
-    const result = await addResumeToApplication(jobId, req.user._id);
+    // A short note to the person who shared the job goes with every CV
+    const message = typeof req.body.message === "string" ? req.body.message.trim() : "";
+    if (!message) {
+      return res.status(400).json({ success: false, message: "Write a short message to go with your CV" });
+    }
+    if (message.length > 1000) {
+      return res.status(400).json({ success: false, message: "Keep the message under 1000 characters" });
+    }
+    const result = await addResumeToApplication(jobId, req.user._id, message);
     if (!result.success) {
       return res
         .status(result.status)
@@ -17,7 +25,6 @@ export const reviewForJobController = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: result.message,
-      data: result.jobPosting,
     });
   } catch (error) {
     console.error("Error applying for job:", error);

@@ -1,52 +1,59 @@
 import React from "react";
+import { CalendarDays } from "lucide-react";
 import EventCard from "./EventCard/EventCard";
-import { useEventStore } from "../../../../store/useEventStore";
-import { formatSmartDateTime } from "../../../../bin/DateTime";
+import EmptyState from "../../../common/EmptyState/EmptyState.jsx";
+import { organiseEvents } from "../utils/eventDates";
 
-function Group() {
-  const { events, getEvents } = useEventStore();
+// The agenda: upcoming events grouped by month, then past events, most recent first
+function Group({ events }) {
+  const { months, past } = organiseEvents(events);
 
-  React.useEffect(() => {
-    getEvents();
-  }, [getEvents]);
-
-  if (!events || events.length === 0) {
+  if (months.length === 0 && past.length === 0) {
     return (
-      <div className="h-[calc(100vh-5rem)] flex flex-col justify-center items-center text-center p-6 text-gray-600 dark:text-gray-200">
-        <img
-          src="https://cdn-icons-png.flaticon.com/512/4076/4076549.png"
-          alt="No events"
-          className="w-32 h-32 mb-4 opacity-80"
-        />
-        <h2 className="text-2xl font-semibold mb-2">No Events Yet</h2>
-        <p className="max-w-md">
-          Looks like there are no events currently available. Please check back
-          later or create a new event.
-        </p>
-      </div>
+      <EmptyState
+        compact
+        icon={CalendarDays}
+        title="No events yet"
+        message="Create one to invite alumni and students: a meetup, a workshop or a talk."
+      />
     );
   }
 
   return (
-    <div className="h-[calc(100vh-5rem)] mt-8 flex gap-4 flex-wrap justify-around my-4">
-      {events && events.map((event) => (
-        <div key={event?._id}>
-          <EventCard
-            eventId={event?._id}
-            title={event?.title ?? "Event Title"}
-            date={event?.date ? formatSmartDateTime(event.date) : "2023-09-23"}
-            time={event?.time ?? "12:00 PM"}
-            location={event?.location ?? "Event Location"}
-            image={event?.image}
-            description={event?.description ?? ""}
-            organizer={event?.organizer}
-            category={event?.category}
-            isFree={Boolean(event?.isFree)}
-            isFeatured={Boolean(event?.isFeatured)}
-          />
-        </div>
+    <div className="space-y-8">
+      {months.length === 0 && (
+        <p className="text-sm text-muted-foreground">Nothing coming up. Past events are below.</p>
+      )}
+
+      {months.map((month) => (
+        <section key={month.label} aria-label={month.label}>
+          <h2 className="mb-1 px-3 text-sm font-semibold text-muted-foreground">{month.label}</h2>
+          <EventList events={month.events} />
+        </section>
       ))}
+
+      {past.length > 0 && (
+        <section aria-label="Past events" className="border-t border-border pt-6">
+          <h2 className="mb-1 px-3 text-sm font-semibold text-muted-foreground">Past events</h2>
+          <EventList events={past} past />
+        </section>
+      )}
     </div>
+  );
+}
+
+// Rows with a hairline between them, starting after the calendar tile
+function EventList({ events, past = false }) {
+  return (
+    <ul>
+      {events.map((event) => (
+        <li
+          key={event._id}
+          className="relative pb-px after:pointer-events-none after:absolute after:bottom-0 after:left-[5.25rem] after:right-3 after:h-px after:bg-border/80 last:after:hidden">
+          <EventCard event={event} past={past} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

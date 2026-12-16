@@ -1,168 +1,83 @@
 import React from "react";
+import { Info, MapPin, Star } from "lucide-react";
 import { useEventStore } from "../../../../../store/useEventStore";
+import JoinButton from "../../JoinButton/JoinButton";
+import { categoryLabel, dateParts } from "../../utils/eventDates";
 
-const EventCard = ({
-  eventId,
-  title,
-  date,
-  time,
-  location,
-  image,
-  description,
-  organizer,
-  category,
-  isFree,
-  isFeatured,
-}) => {
-  const { setOnBoard, toggleSelectedEvent, onBoardingId } = useEventStore();
-  const isLoading = onBoardingId === eventId;
-  // The API returns the organizer populated ({ _id, name, image })
-  const organizerName = typeof organizer === "object" ? organizer?.name : null;
+// One event in the agenda: a calendar tile, what/when/where, and Join.
+// The Details button (or anywhere else on the row) opens the details panel.
+function EventCard({ event, past = false }) {
+  const toggleSelectedEvent = useEventStore((s) => s.toggleSelectedEvent);
+  const selectedId = useEventStore((s) => s.selectedEvent?._id);
+  const selected = selectedId === event._id;
+
+  const { weekday, day, month } = dateParts(event.date);
+  const organizerName = typeof event.organizer === "object" ? event.organizer?.name : null;
+  const going = event.onBoard?.length ?? 0;
+  const meta = [event.time, categoryLabel(event.category), event.isFree ? "Free" : "Paid"].filter(Boolean);
 
   return (
-    <div className="w-full mb-6 min-w-100 max-w-sm bg-stone-50 dark:bg-slate-800 rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-300 border border-gray-200 dark:border-white/10">
-      {/* Event Image with Badges */}
-      <div className="relative h-48 bg-white dark:bg-slate-700">
-        <img
-          className="w-full h-full object-cover"
-          src={image?.length > 0 ? image : "/default-event-img.webp"}
-          alt={`${title} event`}
-        />
-
-        {/* Badges */}
-        <div className="absolute top-2 left-2 flex gap-2">
-          {isFeatured && (
-            <span className="bg-yellow-500 text-white text-xs px-2 py-1 rounded-full font-semibold shadow">
-              Featured
-            </span>
-          )}
-          {isFree && (
-            <span className="bg-green-600 text-white text-xs px-2 py-1 rounded-full font-semibold shadow">
-              Free
-            </span>
-          )}
-          {category && (
-            <span className="bg-blue-600 text-white text-xs px-2 py-1 rounded-full font-semibold shadow">
-              {category}
-            </span>
-          )}
-        </div>
-
-        {/* Info Icon */}
-        <div
-          className="absolute top-2 right-2 px-2 text-sm font-bold rounded-full bg-gray-200 dark:bg-slate-500 text-black dark:text-white hover:bg-gray-300 dark:hover:bg-slate-600 cursor-pointer"
-          onClick={() => toggleSelectedEvent(eventId)}>
-          i
-        </div>
+    <article
+      className={`group relative flex items-center gap-4 rounded-2xl px-3 py-3 transition-colors ${
+        selected ? "bg-primary/15" : "hover:bg-primary/10"
+      } ${past ? "opacity-70" : ""}`}>
+      {/* Calendar tile */}
+      <div
+        aria-hidden="true"
+        className="flex w-14 shrink-0 flex-col items-center rounded-xl bg-card py-1.5 text-center shadow-sm ring-1 ring-black/5 dark:bg-white/5 dark:ring-white/10">
+        <span className="text-[11px] font-medium text-muted-foreground">{weekday}</span>
+        <span className="text-xl font-bold leading-tight tabular-nums text-foreground">{day}</span>
+        <span className="text-[11px] font-semibold text-primary">{month}</span>
       </div>
 
-      {/* Event Content */}
-      <div className="p-5">
-        {/* Date & Time */}
-        <div className="flex items-center text-sm text-gray-500 dark:text-gray-300 mb-2">
-          <svg
-            className="w-4 h-4 mr-1"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-            />
-          </svg>
-          {date} • {time}
-        </div>
-
-        {/* Title & Description */}
-        <h3 className="text-slate-800 dark:text-white font-semibold text-xl mb-2">
-          {title}
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+          {event.isFeatured && (
+            <span className="inline-flex items-center gap-1 font-semibold text-signal-foreground">
+              <Star aria-hidden="true" className="size-3 fill-current" /> Featured
+              <span aria-hidden="true" className="text-muted-foreground">·</span>
+            </span>
+          )}
+          {meta.join(" · ")}
+        </p>
+        <h3 className="mt-0.5 font-semibold leading-snug text-foreground">
+          {/* The whole row is the button that opens details */}
+          <button
+            type="button"
+            onClick={() => toggleSelectedEvent(event._id)}
+            aria-expanded={selected}
+            tabIndex={-1}
+            className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">
+            {event.title}
+          </button>
         </h3>
-        {description && (
-          <p className="text-gray-500 dark:text-gray-300 text-sm mb-4 line-clamp-2">
-            {description}
-          </p>
-        )}
-
-        {/* Location & Organizer */}
-        <div className="space-y-2 mb-4">
-          <div className="flex items-center text-sm text-gray-600 dark:text-gray-300">
-            <svg
-              className="w-4 h-4 mr-1"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-              />
-            </svg>
-            {location}
-          </div>
-          {organizerName && (
-            <div className="flex items-center text-sm text-gray-600 dark:text-gray-300">
-              <svg
-                className="w-4 h-4 mr-1"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                />
-              </svg>
-              Organized by {organizerName}
-            </div>
-          )}
-        </div>
-
-        {/* Action Button */}
-        {isLoading ? (
-          <button
-            className="w-full mt-2 bg-purple-600 text-white font-medium py-1.5 px-3.5 rounded-lg transition duration-200 shadow-sm flex justify-center items-center gap-2 cursor-not-allowed"
-            disabled>
-            <svg
-              className="animate-spin h-5 w-5 text-white"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24">
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8v8H4z"
-              />
-            </svg>
-            Loading...
-          </button>
-        ) : (
-          <button
-            className="w-full mt-2 bg-purple-600 hover:bg-purple-700 text-white font-medium py-1.5 px-3.5 rounded-lg transition duration-200 shadow-sm"
-            onClick={() => setOnBoard(eventId)}>
-            On Board
-          </button>
-        )}
+        <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-muted-foreground">
+          <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
+          <span className="truncate">{event.location}</span>
+        </p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {organizerName && <>By {organizerName} · </>}
+          {going === 1 ? "1 going" : `${going} going`}
+        </p>
       </div>
-    </div>
+
+      <div className="relative z-10 flex shrink-0 items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+        <button
+          type="button"
+          onClick={() => toggleSelectedEvent(event._id)}
+          aria-expanded={selected}
+          aria-label={`${selected ? "Hide" : "Show"} details for ${event.title}`}
+          className={`inline-flex h-8 min-w-[5.5rem] cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-[background-color,color,scale] duration-200 motion-safe:active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            selected
+              ? "bg-foreground/10 text-foreground"
+              : "text-muted-foreground ring-1 ring-border hover:bg-primary/10 hover:text-primary hover:ring-primary/30"
+          }`}>
+          <Info aria-hidden="true" className="size-3.5" /> Details
+        </button>
+        {!past && <JoinButton event={event} />}
+      </div>
+    </article>
   );
-};
+}
 
 export default EventCard;

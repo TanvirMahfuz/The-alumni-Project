@@ -1,152 +1,85 @@
-import React, { useState, useEffect } from "react";
+import React, { useRef, useState } from "react";
+import { ImagePlus, X } from "lucide-react";
 import { imagesToBase64 } from "../../../../../bin/Image2base64";
 import { FILE_UPLOADS_ENABLED } from "../../../../../config/uploads";
-import UploadUnavailable from "../../../../common/UploadUnavailable/UploadUnavailable";
 
+const LABEL = (
+  <>
+    Cover image <span className="ms-1.5 font-normal text-muted-foreground">optional</span>
+  </>
+);
+
+// Drop or pick one image for the event; shows a preview with a remove button.
 function ImageUpload({ image, setImage }) {
+  const inputRef = useRef(null);
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
-  const [preview, setPreview] = useState("");
-
-  useEffect(() => {
-    if (image && typeof image === "string" && image.startsWith("data:image")) {
-      // Use base64 string for preview
-      setPreview(image);
-    } else {
-      setPreview("");
-    }
-  }, [image]);
-
-  const handleFile = async (file) => {
-    if (!file.type.startsWith("image/")) {
-      setError("Only image files are allowed.");
-      setImage(null);
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      setError("File size exceeds 10MB limit.");
-      setImage(null);
-      return;
-    }
-
-    try {
-      const [base64] = await imagesToBase64([file]); // Await base64 conversion
-      setImage(base64); // Store base64 string in state
-      setError("");
-    } catch (err) {
-      console.error(err);
-      setError("Failed to process image.");
-    }
-  };
-
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) handleFile(file);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
-  };
-
-  const handleRemove = (e) => {
-    e.stopPropagation(); // prevent triggering upload dialog
-    setImage(null);
-    setError("");
-  };
+  const preview = typeof image === "string" && image.startsWith("data:image") ? image : "";
 
   if (!FILE_UPLOADS_ENABLED) {
     return (
-      <div>
-        <p className="block text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">
-          Event Image
+      <div className="grid gap-1.5">
+        <p className="text-sm font-medium">{LABEL}</p>
+        <p role="status" className="flex items-center gap-2 rounded-xl bg-muted/60 px-3 py-2.5 text-sm text-muted-foreground">
+          <ImagePlus aria-hidden="true" className="size-4 shrink-0" />
+          Image uploads aren't available yet. The event will show its date instead.
         </p>
-        <UploadUnavailable className="h-48" />
       </div>
     );
   }
 
+  const handleFile = async (file) => {
+    if (!file.type.startsWith("image/")) return setError("That file isn't an image. Pick a PNG or JPG.");
+    if (file.size > 10 * 1024 * 1024) return setError("That image is over 10 MB. Pick a smaller one.");
+    try {
+      const [base64] = await imagesToBase64([file]);
+      setImage(base64);
+      setError("");
+    } catch {
+      setError("That image couldn't be read. Try another one.");
+    }
+  };
+
   return (
-    <div className="">
-      <label className="block text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">
-        Event Image
-      </label>
-
-      <div
-        className={`h-48 relative border-2 border-dashed rounded-lg p-6 text-center transition-all duration-200 ease-in-out cursor-pointer ${
-          isDragging
-            ? "border-cyan-500 bg-cyan-50 dark:bg-gray-700"
-            : "border-gray-300 hover:border-cyan-400 dark:border-gray-600"
-        }`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
-        onClick={() => document.getElementById("image-upload").click()}>
-        {preview ? (
-          <>
-            <img
-              src={preview}
-              alt="Uploaded"
-              className="w-full h-40 object-cover rounded-md mx-auto"
-            />
-            <button
-              type="button"
-              onClick={handleRemove}
-              className="absolute top-2 right-2 p-1 text-red-500 dark:text-gray-100 hover:text-red-500 hover:text-shadow-red-500 hover:scale-110 dark:hover:text-white transition"
-              aria-label="Remove image">
-              ✕
-            </button>
-          </>
-        ) : (
-          <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none">
-            <svg
-              className={`w-12 h-12 transition-colors duration-200 ${
-                isDragging ? "text-cyan-500" : "text-gray-400"
-              }`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M3 15a4 4 0 018 0m-8 0a4 4 0 018 0m-8 0v6m8-6a4 4 0 018 0v6M5 21h14a2 2 0 002-2v-5.586a1 1 0 00-.293-.707l-4.707-4.707a1 1 0 00-1.414 0L12 13l-2.586-2.586a1 1 0 00-1.414 0L3 15.414A1 1 0 003 16.586V19a2 2 0 002 2z"
-              />
-            </svg>
-
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              <span className="text-cyan-600 hover:underline cursor-pointer">
-                Click to upload
-              </span>{" "}
-              or drag and drop
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              PNG, JPG, JPEG (Max 10MB)
-            </p>
-          </div>
-        )}
-
-        <input
-          type="file"
-          accept="image/*"
-          className="hidden"
-          id="image-upload"
-          onChange={handleFileChange}
-        />
-      </div>
-
-      {error && (
-        <div className="text-sm text-red-700 bg-red-100 dark:bg-red-900 dark:text-red-200 border border-red-300 p-3 rounded-md animate-fade-in mt-2">
-          {error}
+    <div className="grid gap-1.5">
+      <label htmlFor="event-image" className="text-sm font-medium">{LABEL}</label>
+      {preview ? (
+        <div className="relative overflow-hidden rounded-xl">
+          <img src={preview} alt="Cover preview" className="h-36 w-full object-cover" />
+          <button
+            type="button"
+            onClick={() => setImage(null)}
+            aria-label="Remove image"
+            className="glass-popover absolute end-2 top-2 grid size-8 cursor-pointer place-items-center rounded-full">
+            <X className="size-4" />
+          </button>
+        </div>
+      ) : (
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDragging(false);
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+          }}
+          onClick={() => inputRef.current?.click()}
+          className={`flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed text-center transition-colors ${
+            isDragging ? "border-primary bg-primary/10" : "border-input hover:border-primary/60 hover:bg-primary/5"
+          }`}>
+          <ImagePlus aria-hidden="true" className="size-5 text-muted-foreground" />
+          <p className="text-sm">
+            <span className="font-medium text-primary">Choose an image</span> or drop one here
+          </p>
+          <p className="text-xs text-muted-foreground">PNG or JPG, up to 10 MB</p>
         </div>
       )}
+      <input ref={inputRef} id="event-image" type="file" accept="image/*" className="sr-only" onChange={(e) => e.target.files[0] && handleFile(e.target.files[0])} />
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

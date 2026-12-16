@@ -1,10 +1,142 @@
 /* railway */
 @import url("https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,100..900;1,100..900&display=swap");
 
-/* poppins */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+/* Bricolage Grotesque: one variable family for display and body (opsz, width, weight axes) */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap');
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* App-wide palette. Older components use Tailwind's stock colour names, so those
+   scales are redefined here: every grey family is the cool slate of the alumni
+   palette (gray-900 = page background, gray-800 = card in dark mode), and every
+   blue/teal family is campus green. New code should prefer the semantic tokens
+   (bg-background, bg-card, text-primary, text-muted-foreground, ...). */
+@theme {
+  --color-gray-50: #F5F7F8;
+  --color-gray-100: #EAEEF0;
+  --color-gray-200: #DFE5E8;
+  --color-gray-300: #C5CED3;
+  --color-gray-400: #93A1AA;
+  --color-gray-500: #6B7882;
+  --color-gray-600: #4E5B65;
+  --color-gray-700: #2C3840;
+  --color-gray-800: #161D21;
+  --color-gray-900: #0F1417;
+  --color-gray-950: #0A0E10;
+  --color-slate-50: #F5F7F8;
+  --color-slate-100: #EAEEF0;
+  --color-slate-200: #DFE5E8;
+  --color-slate-300: #C5CED3;
+  --color-slate-400: #93A1AA;
+  --color-slate-500: #6B7882;
+  --color-slate-600: #4E5B65;
+  --color-slate-700: #2C3840;
+  --color-slate-800: #161D21;
+  --color-slate-900: #0F1417;
+  --color-slate-950: #0A0E10;
+  --color-zinc-50: #F5F7F8;
+  --color-zinc-100: #EAEEF0;
+  --color-zinc-200: #DFE5E8;
+  --color-zinc-300: #C5CED3;
+  --color-zinc-400: #93A1AA;
+  --color-zinc-500: #6B7882;
+  --color-zinc-600: #4E5B65;
+  --color-zinc-700: #2C3840;
+  --color-zinc-800: #161D21;
+  --color-zinc-900: #0F1417;
+  --color-zinc-950: #0A0E10;
+  --color-neutral-50: #F5F7F8;
+  --color-neutral-100: #EAEEF0;
+  --color-neutral-200: #DFE5E8;
+  --color-neutral-300: #C5CED3;
+  --color-neutral-400: #93A1AA;
+  --color-neutral-500: #6B7882;
+  --color-neutral-600: #4E5B65;
+  --color-neutral-700: #2C3840;
+  --color-neutral-800: #161D21;
+  --color-neutral-900: #0F1417;
+  --color-neutral-950: #0A0E10;
+  --color-stone-50: #F5F7F8;
+  --color-stone-100: #EAEEF0;
+  --color-stone-200: #DFE5E8;
+  --color-stone-300: #C5CED3;
+  --color-stone-400: #93A1AA;
+  --color-stone-500: #6B7882;
+  --color-stone-600: #4E5B65;
+  --color-stone-700: #2C3840;
+  --color-stone-800: #161D21;
+  --color-stone-900: #0F1417;
+  --color-stone-950: #0A0E10;
+  --color-blue-50: #EAF5F0;
+  --color-blue-100: #D3EBE0;
+  --color-blue-200: #A8D8C3;
+  --color-blue-300: #73C2A3;
+  --color-blue-400: #3DB48A;
+  --color-blue-500: #1F9670;
+  --color-blue-600: #0E6B4F;
+  --color-blue-700: #0B5A42;
+  --color-blue-800: #094834;
+  --color-blue-900: #073728;
+  --color-blue-950: #04231A;
+  --color-sky-50: #EAF5F0;
+  --color-sky-100: #D3EBE0;
+  --color-sky-200: #A8D8C3;
+  --color-sky-300: #73C2A3;
+  --color-sky-400: #3DB48A;
+  --color-sky-500: #1F9670;
+  --color-sky-600: #0E6B4F;
+  --color-sky-700: #0B5A42;
+  --color-sky-800: #094834;
+  --color-sky-900: #073728;
+  --color-sky-950: #04231A;
+  --color-cyan-50: #EAF5F0;
+  --color-cyan-100: #D3EBE0;
+  --color-cyan-200: #A8D8C3;
+  --color-cyan-300: #73C2A3;
+  --color-cyan-400: #3DB48A;
+  --color-cyan-500: #1F9670;
+  --color-cyan-600: #0E6B4F;
+  --color-cyan-700: #0B5A42;
+  --color-cyan-800: #094834;
+  --color-cyan-900: #073728;
+  --color-cyan-950: #04231A;
+  --color-teal-50: #EAF5F0;
+  --color-teal-100: #D3EBE0;
+  --color-teal-200: #A8D8C3;
+  --color-teal-300: #73C2A3;
+  --color-teal-400: #3DB48A;
+  --color-teal-500: #1F9670;
+  --color-teal-600: #0E6B4F;
+  --color-teal-700: #0B5A42;
+  --color-teal-800: #094834;
+  --color-teal-900: #073728;
+  --color-teal-950: #04231A;
+  --color-indigo-50: #EAF5F0;
+  --color-indigo-100: #D3EBE0;
+  --color-indigo-200: #A8D8C3;
+  --color-indigo-300: #73C2A3;
+  --color-indigo-400: #3DB48A;
+  --color-indigo-500: #1F9670;
+  --color-indigo-600: #0E6B4F;
+  --color-indigo-700: #0B5A42;
+  --color-indigo-800: #094834;
+  --color-indigo-900: #073728;
+  --color-indigo-950: #04231A;
+  --color-emerald-50: #EAF5F0;
+  --color-emerald-100: #D3EBE0;
+  --color-emerald-200: #A8D8C3;
+  --color-emerald-300: #73C2A3;
+  --color-emerald-400: #3DB48A;
+  --color-emerald-500: #1F9670;
+  --color-emerald-600: #0E6B4F;
+  --color-emerald-700: #0B5A42;
+  --color-emerald-800: #094834;
+  --color-emerald-900: #073728;
+  --color-emerald-950: #04231A;
+}
+
 /* Theme toggle: circular reveal from the toggle button (see ThemeToggle.jsx) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -35,4 +167,218 @@
     #000 max(0px, calc(var(--reveal-r) - var(--reveal-feather, 220px))),
     transparent var(--reveal-r)
   );
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  /* Alumni palette: cool ground, slate ink, campus green as the one accent,
+     amber reserved for "open to work" */
+  --radius: 0.625rem;
+  --background: #F5F7F8;
+  --foreground: #18222B;
+  --card: #FFFFFF;
+  --card-foreground: #18222B;
+  --popover: #FFFFFF;
+  --popover-foreground: #18222B;
+  --primary: #0E6B4F;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EAEEF0;
+  --secondary-foreground: #18222B;
+  --muted: #EAEEF0;
+  --muted-foreground: #5D6A74;
+  --accent: #E3EFEA;
+  --accent-foreground: #0B513C;
+  --destructive: #C2412D;
+  --border: #DFE5E8;
+  --input: #D5DDE1;
+  --ring: #0E6B4F;
+  --signal: #C98A0B;
+  --signal-foreground: #7A5300;
+  --chart-1: #0E6B4F;
+  --chart-2: #3DB48A;
+  --chart-3: #C98A0B;
+  --chart-4: #5D6A74;
+  --chart-5: #18222B;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #18222B;
+  --sidebar-primary: #0E6B4F;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E3EFEA;
+  --sidebar-accent-foreground: #0B513C;
+  --sidebar-border: #DFE5E8;
+  --sidebar-ring: #0E6B4F;
+}
+
+.dark {
+  --background: #0F1417;
+  --foreground: #E4E9EC;
+  --card: #161D21;
+  --card-foreground: #E4E9EC;
+  --popover: #161D21;
+  --popover-foreground: #E4E9EC;
+  --primary: #3DB48A;
+  --primary-foreground: #0B1A14;
+  --secondary: #1E272C;
+  --secondary-foreground: #E4E9EC;
+  --muted: #1C2429;
+  --muted-foreground: #93A1AA;
+  --accent: #17302A;
+  --accent-foreground: #8FE0C0;
+  --destructive: #F0705B;
+  --border: #253037;
+  --input: #2C3840;
+  --ring: #3DB48A;
+  --signal: #E6B23A;
+  --signal-foreground: #F0C766;
+  --chart-1: #3DB48A;
+  --chart-2: #8FE0C0;
+  --chart-3: #E6B23A;
+  --chart-4: #93A1AA;
+  --chart-5: #E4E9EC;
+  --sidebar: #161D21;
+  --sidebar-foreground: #E4E9EC;
+  --sidebar-primary: #3DB48A;
+  --sidebar-primary-foreground: #0B1A14;
+  --sidebar-accent: #17302A;
+  --sidebar-accent-foreground: #8FE0C0;
+  --sidebar-border: #253037;
+  --sidebar-ring: #3DB48A;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}
+/* Frosted glass surface: translucent fill, blurred backdrop, a light rim on top */
+@utility glass {
+  background-color: color-mix(in oklab, var(--card) 55%, transparent);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid color-mix(in oklab, white 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 60%, transparent),
+    0 8px 32px -8px color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+.dark .glass {
+  background-color: color-mix(in oklab, var(--card) 45%, transparent);
+  border-color: color-mix(in oklab, white 10%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 8%, transparent),
+    0 8px 32px -8px rgb(0 0 0 / 0.6);
+}
+
+/* Pop-ups (menus, dialogs, lists): the same glass, a bit more opaque so their text stays readable over busy content */
+@utility glass-popover {
+  background-color: color-mix(in oklab, var(--popover) 72%, transparent);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid color-mix(in oklab, white 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 60%, transparent),
+    0 12px 36px -10px color-mix(in oklab, var(--foreground) 25%, transparent);
+}
+.dark .glass-popover {
+  background-color: color-mix(in oklab, var(--popover) 68%, transparent);
+  border-color: color-mix(in oklab, white 12%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 8%, transparent),
+    0 12px 36px -10px rgb(0 0 0 / 0.7);
+}
+
+/* A tinted glass lens (the navbar's Log in / Log out buttons). Green by
+   default; set --tint to another colour, e.g. [--tint:var(--destructive)]:
+   a see-through green tint that is lighter at the top, a bright rim of light
+   along the top edge and a faint darker edge underneath */
+@utility glass-tint {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--tint, var(--primary)) 26%, transparent),
+    color-mix(in oklab, var(--tint, var(--primary)) 14%, transparent)
+  );
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid color-mix(in oklab, white 60%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 85%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--tint, var(--primary)) 18%, transparent);
+}
+.dark .glass-tint {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--tint, var(--primary)) 30%, transparent),
+    color-mix(in oklab, var(--tint, var(--primary)) 14%, transparent)
+  );
+  border-color: color-mix(in oklab, white 14%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
+    inset 0 -1px 0 rgb(0 0 0 / 0.25);
+}
+
+/* Chat bubbles, iMessage style: solid fills, no borders or shadows.
+   Yours: solid green with white text. Theirs: soft grey.
+   --bubble-tail is the bubble colour, reused to paint its tail. */
+@utility bubble-sent {
+  --bubble-tail: #16895f;
+  background: var(--bubble-tail);
+  color: #fff;
+}
+@utility bubble-received {
+  --bubble-tail: #e9e9eb;
+  background: var(--bubble-tail);
+  color: #111418;
+}
+.dark .bubble-received {
+  --bubble-tail: #2a2e33;
+  color: #f2f3f4;
+}
+
+/* Closing a toast removes it at once: no slide-out. The toasts behind it still move up smoothly. */
+[data-sonner-toast][data-removed="true"] {
+  opacity: 0 !important;
+  transition: none !important;
+  pointer-events: none;
 }

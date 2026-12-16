@@ -1,43 +1,58 @@
 .navbar-group {
-  display: flex;
-  gap: 0.5rem;
+  /* display comes from the Tailwind classes (hidden lg:flex); setting it here
+     would override them and show the desktop links on phones */
+  /* Room for the hovered tab to grow and its neighbours to step aside
+     without touching each other or the track's edge */
+  gap: 0.75rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  /* The track the tabs sit on */
+  background-color: color-mix(in oklab, var(--muted) 75%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--border) 70%, transparent);
 }
 
 .nav-wrapper {
-  transition: transform 0.3s ease;
   position: relative;
-  z-index: 1;
-}
-
-.nav-wrapper.hovered {
-  z-index: 2;
-  transform: scale(1.05);
-}
-
-.nav-wrapper.prev-hovered {
-  transform: translateX(10px);
-}
-
-.nav-wrapper.next-hovered {
-  transform: translateX(-10px);
+  transition: transform 0.3s ease;
 }
 
 .nav-link {
-  color: #8D9295;
-  padding: 6px 12px;
+  color: var(--muted-foreground);
+  padding: 4px 12px;
   border-radius: 1.5rem;
-  transition: all 0.3s ease;
+  transition: color 0.3s ease, background-color 0.3s ease;
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.nav-link:hover {
-  color: #2992FE;
-  background-color: #e8f2f8;
-  text-shadow: 2px 2px 6px rgba(41, 146, 254, 0.3);
+/* Hover tints the other links; the current one already sits on the pill */
+.nav-link:not([aria-current="page"]):hover {
+  color: var(--primary);
+  background-color: color-mix(in oklab, var(--background) 70%, transparent);
 }
 
-.dark .nav-link:hover {
-  background-color: #1f2937;
+/* The sliding highlight behind the current page's link. It moves with the
+   same timing as the hover push and scale so the two stay locked together */
+.nav-pill {
+  /* Solid brand green, the same as the selected tab on the profile page */
+  background-color: var(--primary);
+  box-shadow: 0 1px 3px color-mix(in oklab, var(--primary) 35%, transparent);
+  transition: left 0.3s ease-out, width 0.3s ease-out, transform 0.3s ease,
+    opacity 0.3s ease-out;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-wrapper,
+  .nav-pill {
+    transition: none;
+  }
+}
+
+/* Only the outline changes colour: the icons are open paths, so filling
+   them spills into odd shapes (the house's roof did). The weight stays the
+   same so the links don't shift while the pill slides */
+.nav-link[aria-current="page"] {
+  color: var(--primary-foreground);
+}
+

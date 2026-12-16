@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { DatePicker } from "@/components/ui/date-picker";
 import { useUserStore } from "../../../../../store/useUserStore";
 
 function Job({ formData, setFormData }) {
@@ -100,26 +101,19 @@ function Job({ formData, setFormData }) {
                 <label className="block text-sm font-medium text-gray-500 dark:text-gray-300">
                   Start Date
                 </label>
-                <input
-                  type="date"
-                  className="w-full px-4 py-2 text-gray-400 bg-white dark:bg-gray-900 border border-teal-600 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                <DatePicker
                   value={job.startDate}
-                  onChange={(e) =>
-                    handleJobChange(index, "startDate", e.target.value)
-                  }
+                  onChange={(value) => handleJobChange(index, "startDate", value)}
                 />
               </div>
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-gray-500 dark:text-gray-400">
                   End Date
                 </label>
-                <input
-                  type="date"
-                  className="w-full px-4 py-2 text-gray-400 bg-white dark:bg-gray-900 border border-teal-600 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                <DatePicker
                   value={job.endDate}
-                  onChange={(e) =>
-                    handleJobChange(index, "endDate", e.target.value)
-                  }
+                  min={job.startDate}
+                  onChange={(value) => handleJobChange(index, "endDate", value)}
                 />
               </div>
             </div>

@@ -21,11 +21,18 @@ function ChatBody() {
     isInitialLoading,
   } = useChatStore();
 
-  // Scroll to bottom on message change
+  // Keep the newest message in view: jump straight to it when a chat opens,
+  // glide when one new message arrives so the conversation doesn't snap.
+  const shownRef = useRef({ userId: null, count: 0 });
   useEffect(() => {
-    if (chatBodyRef.current) {
-      chatBodyRef.current.scrollTop = chatBodyRef.current.scrollHeight;
-    }
+    const el = chatBodyRef.current;
+    if (!el) return;
+    const count = messages?.length ?? 0;
+    const prev = shownRef.current;
+    const oneNew = prev.userId === selectedChatUser?._id && count === prev.count + 1;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: oneNew && !calm ? "smooth" : "auto" });
+    shownRef.current = { userId: selectedChatUser?._id, count };
   }, [messages, selectedChatUser]);
 
   // Handle fetching + subscription on user change

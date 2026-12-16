@@ -5,7 +5,7 @@ function Searchbox() {
     <div className="flex justify-end items-center space-x-2 p-4">
       <input
         type="text"
-        className="w-full bg-[#f0efef] dark:bg-gray-800 text-gray-500 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 rounded-full p-2 px-5 focus:outline-none"
+        className="w-full bg-muted dark:bg-gray-800 text-gray-500 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 rounded-full p-2 px-5 focus:outline-none"
         placeholder="Search users"
       />
       <button className="bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300 p-2 rounded-full hover:bg-gray-300 dark:hover:bg-gray-700">

@@ -17,14 +17,14 @@ function ImageInput({
         type="button"
         onClick={onUnavailable}
         aria-label="Attach image (not available yet)"
-        className="photo-btn text-gray-400 dark:text-gray-500 p-1 rounded-lg cursor-not-allowed">
+        className="photo-btn grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground/50 cursor-not-allowed">
         {icon || photoIcon}
       </button>
     );
   }
 
   return (
-    <div className="photo-btn text-[#2992FE] p-1 rounded-lg hover:translate-y-[-5px] hover:scale-105 transition-all ease-in-out duration-250">
+    <div className="photo-btn grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary">
       <label htmlFor={id} className="cursor-pointer" title="Attach images">
         {icon || photoIcon}
       </label>

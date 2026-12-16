@@ -19,8 +19,8 @@ function FloatingNav({ menuItems, selectedTag, setSelectedTag }) {
             onClick={() => setSelectedTag(item.id)}
             className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg border transition-all duration-200 cursor-pointer active:scale-95 [&_svg]:size-6 ${
               selected
-                ? "bg-[#2992FE] text-white border-[#2992FE]"
-                : "bg-white text-gray-600 border-gray-200 hover:text-[#2992FE] hover:scale-105 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700 dark:hover:text-[#2992FE]"
+                ? "bg-primary text-white border-primary"
+                : "glass text-muted-foreground hover:text-primary/70 hover:scale-105"
             }`}>
             {item.Icon}
           </button>

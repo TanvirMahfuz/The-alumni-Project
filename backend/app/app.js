@@ -43,23 +43,46 @@ app.use(helmet());
 app.use(cookieParser());
 app.use(compression());
 app.use(morgan("dev"));
+// Rate limits are skipped in development so local testing never hits them
+const isDevelopment = process.env.ENVIRONMENT === "development";
+
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 500, // general traffic (chat/feed polling needs headroom)
+  skip: () => isDevelopment,
   standardHeaders: true,
   legacyHeaders: false,
 });
 app.use(limiter);
 
-// Stricter limit on credential endpoints to slow down password guessing
-const authLimiter = rateLimit({
+// Stricter limits on credential endpoints. Login and register get separate
+// counters, also skipped in development.
+
+// Login: only failed attempts count, so users who type the right password are
+// never blocked, but password guessing is capped per IP
+const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: 10,
+  skipSuccessfulRequests: true,
+  skip: () => isDevelopment,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: "Too many attempts, please try again later" },
+  message: { message: "Too many failed login attempts, please try again in 15 minutes" },
 });
-app.use(["/api/v1/auth/log-in", "/api/v1/auth/register"], authLimiter);
+
+// Register: generous enough for many people signing up from one shared network
+// (e.g. campus Wi-Fi at an alumni event), but still blocks mass account creation
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 50,
+  skip: () => isDevelopment,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many sign-ups from this network, please try again later" },
+});
+
+app.use("/api/v1/auth/log-in", loginLimiter);
+app.use("/api/v1/auth/register", registerLimiter);
 
 // if (process.env.ENVIRONMENT === "development") {
 //   app.use((req, res, next) => {

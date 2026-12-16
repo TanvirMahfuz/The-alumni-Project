@@ -1,127 +1,182 @@
 import React, { useState } from "react";
+import { X } from "lucide-react";
 import { useEventStore } from "../../../../store/useEventStore.js";
-import { convertTo12HourFormat } from "../../../../bin/DateTime.js";
-import CloseButton from "./CloseButton/CloseButton.jsx";
-import TextInput from "./TextInput/TextInput.jsx";
-import DatePicker from "./DatePicker/DatePicker.jsx";
-import TimePicker from "./TimePicker/TimePicker.jsx";
-import DropDown from "./DropDown/DropDown.jsx";
-import TextArea from "./TextArea/TextArea.jsx";
-import SubmitButton from "./SubmitButton/SubmitButton.jsx";
-import ImageUpload from "./ImageUpload/ImageUpload.jsx"; // Custom image uploader
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { DateTimePicker } from "@/components/ui/date-picker";
+import ImageUpload from "./ImageUpload/ImageUpload.jsx";
+import Field from "../../../common/FormField/FormField.jsx";
 
-const EventForm = ({ openForm, setOpenForm }) => {
+const CATEGORIES = ["conference", "workshop", "seminar", "training", "meeting", "webinar", "hackathon", "contest"];
+const FIELD_INPUT = "h-10 rounded-xl";
+
+const EventForm = ({ setOpenForm }) => {
   const { saveEvent, submissionError } = useEventStore();
-  const [formError, setFormError] = useState("");
-
-  const [formData, setFormData] = useState({
+  const [errors, setErrors] = useState({});
+  const [form, setForm] = useState({
     title: "",
+    startsAt: null,
     location: "",
-    date: null,
-    time: null,
     category: "",
+    isFree: true,
     description: "",
     image: null,
   });
+  const update = (key) => (value) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const missing = [
-      !formData.title.trim() && "title",
-      !formData.location.trim() && "location",
-      !formData.date && "date",
-      !formData.time && "time",
-    ].filter(Boolean);
-    if (missing.length > 0) {
-      setFormError(`Please fill in: ${missing.join(", ")}`);
+    const found = {};
+    if (!form.title.trim()) found.title = "Give the event a name.";
+    if (!form.startsAt) found.startsAt = "Pick a day and a start time.";
+    else if (form.startsAt <= new Date()) found.startsAt = "Pick a time in the future.";
+    if (!form.location.trim()) found.location = "Say where it happens, or which app if it's online.";
+    setErrors(found);
+    if (Object.keys(found).length) {
+      document.getElementById(Object.keys(found)[0])?.focus();
       return;
     }
-    // Combine the picked date (stored as UTC midnight) and time into the real moment
-    const [y, m, d] = formData.date.slice(0, 10).split("-").map(Number);
-    const [hh, mm] = formData.time.split(":").map(Number);
-    const startsAt = new Date(y, m - 1, d, hh, mm);
-    if (startsAt <= new Date()) {
-      setFormError("The event must start in the future.");
-      return;
-    }
-    setFormError("");
-    const { image, ...rest } = formData;
     saveEvent({
-      ...rest,
-      ...(image ? { image } : {}),
-      ...(rest.category ? {} : { category: undefined }),
-      date: startsAt.toISOString(),
-      time: convertTo12HourFormat(formData.time),
+      title: form.title.trim(),
+      location: form.location.trim(),
+      description: form.description.trim(),
+      date: form.startsAt.toISOString(),
+      isFree: form.isFree,
+      time: form.startsAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }),
+      ...(form.category ? { category: form.category } : {}),
+      ...(form.image ? { image: form.image } : {}),
     });
   };
 
+  const invalid = (key) => (errors[key] ? { "aria-invalid": true, "aria-describedby": `${key}-error` } : {});
+
   return (
-    <div className="relative">
-      <CloseButton {...{ openForm, setOpenForm }} />
-      <form
-        onSubmit={handleSubmit}
-        className=" bg-stone-50 dark:bg-gray-800 p-6 rounded-xl shadow-xl space-y-6 transition-colors duration-300">
-        {/* Show error message if exists */}
-        {(formError || submissionError) && (
-          <div className="p-3 text-sm text-red-700 bg-red-100 dark:bg-red-900 dark:text-red-200 rounded-md border border-red-300">
-            {formError || submissionError}
-          </div>
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col">
+      <header className="flex items-start justify-between gap-4 px-6 pt-6">
+        <div>
+          <h2 className="text-xl font-bold">Create event</h2>
+          <p className="mt-1 text-sm text-muted-foreground">It goes on the Events page, where alumni can join it.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpenForm(false)}
+          aria-label="Close"
+          className="-me-2 -mt-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <X className="size-4" />
+        </button>
+      </header>
+
+      <div className="grid gap-5 px-6 py-5">
+        {submissionError && (
+          <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {submissionError}
+          </p>
         )}
 
-        {/* Grid Section for Inputs */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <TextInput
-            name="Title"
-            placeholder="Enter event title"
-            value={formData.title}
-            onChange={(e) =>
-              setFormData({ ...formData, title: e.target.value })
-            }
+        <Field id="title" label="Name" error={errors.title}>
+          <Input
+            id="title"
+            value={form.title}
+            onChange={(e) => update("title")(e.target.value)}
+            placeholder="What is it called?"
+            maxLength={120}
+            className={FIELD_INPUT}
+            {...invalid("title")}
           />
-          <TextInput
-            name="Location"
-            placeholder="Enter event location"
-            value={formData.location}
-            onChange={(e) =>
-              setFormData({ ...formData, location: e.target.value })
-            }
-          />
+        </Field>
 
-          <DatePicker
-            value={formData.date}
-            onChange={(date) => setFormData({ ...formData, date })}
-          />
-          <TimePicker
-            value={formData.time}
-            onChange={(time) => setFormData({ ...formData, time })}
-          />
-          <DropDown
-            value={formData.category}
-            onChange={(category) => setFormData({ ...formData, category })}
-          />
-          <ImageUpload
-            image={formData.image}
-            setImage={(img) => setFormData({ ...formData, image: img })}
-          />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field id="startsAt" label="Starts" error={errors.startsAt}>
+            <DateTimePicker id="startsAt" value={form.startsAt} onChange={update("startsAt")} min={new Date()} {...invalid("startsAt")} />
+          </Field>
+          <Field id="location" label="Where" error={errors.location}>
+            <Input
+              id="location"
+              value={form.location}
+              onChange={(e) => update("location")(e.target.value)}
+              placeholder="Seminar Room, ICT or Online (Zoom)"
+              className={FIELD_INPUT}
+              {...invalid("location")}
+            />
+          </Field>
         </div>
 
-        {/* Description & Submit */}
-        <div className="mt-4">
-          <TextArea
-            name="Description"
-            placeholder="Enter description"
-            value={formData.description}
-            onChange={(e) =>
-              setFormData({ ...formData, description: e.target.value })
-            }
-          />
+        <div className="grid gap-1.5">
+          <p id="category-label" className="text-sm font-medium">
+            Type <span className="ms-1.5 font-normal text-muted-foreground">optional</span>
+          </p>
+          <div role="radiogroup" aria-labelledby="category-label" className="flex flex-wrap gap-1.5">
+            {CATEGORIES.map((c) => {
+              const on = form.category === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => update("category")(on ? "" : c)}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-sm capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    on ? "bg-primary font-medium text-primary-foreground" : "bg-muted/70 text-foreground hover:bg-primary/10 hover:text-primary"
+                  }`}>
+                  {c}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="pt-4">
-          <SubmitButton />
+        <div className="grid gap-1.5">
+          <p id="cost-label" className="text-sm font-medium">Cost</p>
+          <div role="radiogroup" aria-labelledby="cost-label" className="inline-grid w-fit grid-cols-2 rounded-full bg-muted/70 p-0.5">
+            {[
+              [true, "Free"],
+              [false, "Paid"],
+            ].map(([free, label]) => (
+              <button
+                key={label}
+                type="button"
+                role="radio"
+                aria-checked={form.isFree === free}
+                onClick={() => update("isFree")(free)}
+                className={`cursor-pointer rounded-full px-4 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  form.isFree === free ? "bg-card font-medium shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-      </form>
-    </div>
+
+        <Field id="description" label="About" optional hint="What happens, who it's for, anything to bring.">
+          <Textarea
+            id="description"
+            value={form.description}
+            onChange={(e) => update("description")(e.target.value)}
+            placeholder="We'll cover…"
+            className="min-h-28 max-h-64 rounded-xl"
+          />
+        </Field>
+
+        <ImageUpload image={form.image} setImage={update("image")} />
+      </div>
+
+      <footer className="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <button
+          type="button"
+          onClick={() => setOpenForm(false)}
+          className="cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className="cursor-pointer rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-[background-color,scale] hover:bg-primary/90 motion-safe:active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          Create event
+        </button>
+      </footer>
+    </form>
   );
 };
 

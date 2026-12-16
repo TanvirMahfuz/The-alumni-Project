@@ -1,40 +1,55 @@
 import React from "react";
-import { optionsIcon } from "../../../../assets/icons";
+import { Link } from "react-router-dom";
+import { ArrowLeft, UserRound } from "lucide-react";
 import { useChatStore } from "../../../../store/useChatStore";
 import { useUserStore } from "../../../../store/useUserStore";
-import { FaArrowLeft } from "react-icons/fa";
+import { roleLine } from "../../../homepage/alumni/utils/alumni.js";
+
+const ICON_BUTTON =
+  "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
 function ChatHeader() {
   const { selectedChatUser, setSelectedChatUser } = useChatStore();
   const { onlineUsers } = useUserStore();
   const isOnline = onlineUsers.some((u) => u?._id === selectedChatUser?._id);
+  const role = roleLine(selectedChatUser ?? {});
+
   return (
-    <div className="flex w-full justify-between items-center px-2 py-2 md:p-0 border-b border-gray-200 dark:border-gray-700 md:border-0">
-      <div className="flex items-center gap-2 md:gap-0 md:space-x-2 min-w-0">
-        {/* Mobile only: back to the chat list */}
-        <button
-          type="button"
-          onClick={() => setSelectedChatUser(null)}
-          aria-label="Back to chats"
-          className="md:hidden p-2 -ml-1 rounded-full text-[#2992FE] hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer">
-          <FaArrowLeft className="size-5" />
-        </button>
-        <div className="rounded-full bg-gray-500 shrink-0">
-          <img
-            src={selectedChatUser?.image?.length>0? selectedChatUser.image : "/avatar.png"}
-            alt=""
-            className="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover outline outline-offset-2 outline-[#2992FE]"
-          />
-        </div>
-        <div className="min-w-0 ml-1 md:ml-0">
-          <h1 className="font-semibold text-base md:text-lg text-gray-700 dark:text-gray-200 truncate">
-            {selectedChatUser?.name ?? "Selected User"}
-          </h1>
-          <p className="text-xs md:text-base text-gray-400">{isOnline ? "online" : "offline"}</p>
-        </div>
+    <div className="flex shrink-0 items-center gap-3 border-b border-border/70 px-3 py-3 md:px-5">
+      {/* Mobile only: back to the chat list */}
+      <button
+        type="button"
+        onClick={() => setSelectedChatUser(null)}
+        aria-label="Back to chats"
+        className={`${ICON_BUTTON} md:hidden -ml-1`}>
+        <ArrowLeft className="size-5" />
+      </button>
+      <span className="relative shrink-0">
+        <img
+          src={selectedChatUser?.image?.length > 0 ? selectedChatUser.image : "/avatar.png"}
+          alt=""
+          className="size-10 rounded-full object-cover"
+        />
+        {isOnline && <span className="absolute bottom-0 right-0 size-3 rounded-full bg-primary ring-2 ring-card" />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate font-semibold leading-tight text-foreground">
+          {selectedChatUser?.name ?? "Selected user"}
+        </h2>
+        <p className="truncate text-xs text-muted-foreground">
+          {isOnline ? <span className="text-primary">Online</span> : "Offline"}
+          {role && <> · {role}</>}
+        </p>
       </div>
-      <div className="hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer p-1 transition-all duration-300 rounded-full shrink-0">
-        {optionsIcon}
-      </div>
+      {selectedChatUser?._id && (
+        <Link
+          to={`/profile/${selectedChatUser._id}`}
+          aria-label={`View ${selectedChatUser.name}'s profile`}
+          title="View profile"
+          className={ICON_BUTTON}>
+          <UserRound className="size-[18px]" />
+        </Link>
+      )}
     </div>
   );
 }

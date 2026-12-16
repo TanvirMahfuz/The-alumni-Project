@@ -9,7 +9,9 @@ export const useChatStore = create((set, get) => ({
   isMessageLoading: false,
   isInitialLoading: false,
 
-  setSelectedChatUser: (user) => set({ selectedChatUser: user }),
+  // Switching chats forgets the "just sent" marker so reopened messages don't animate again
+  setSelectedChatUser: (user) => set({ selectedChatUser: user, lastSentId: null }),
+  clearLastSent: () => set({ lastSentId: null }),
   setMessages: (messages) => set({ messages }),
   clearMessages: () => set({ messages: [] }),
 
@@ -23,6 +25,47 @@ export const useChatStore = create((set, get) => ({
         ? state
         : { messages: [...state.messages, message] }
     );
+  },
+
+  // Swap in a changed message, or drop a deleted one, wherever it came from
+  replaceMessage: (message) => {
+    if (!message?._id) return;
+    set((state) => ({
+      messages: state.messages.map((m) => (m._id === message._id ? message : m)),
+    }));
+  },
+  removeMessage: (id) => {
+    set((state) => ({ messages: state.messages.filter((m) => m._id !== id) }));
+  },
+
+  // Both return an error message to show, or null when it worked
+  editMessage: async (id, text) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/chat/messages/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ text }),
+      });
+      if (!response.ok) return await readError(response, "Couldn't save your edit");
+      get().replaceMessage(await response.json());
+      return null;
+    } catch {
+      return "Couldn't save your edit. Check your connection and try again.";
+    }
+  },
+  deleteMessage: async (id) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/chat/messages/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!response.ok) return await readError(response, "Couldn't delete the message");
+      get().removeMessage(id);
+      return null;
+    } catch {
+      return "Couldn't delete the message. Check your connection and try again.";
+    }
   },
 
   getMessages: async () => {
@@ -70,6 +113,8 @@ export const useChatStore = create((set, get) => ({
         throw new Error(await readError(response, "Failed to send message"));
       }
       const data = await response.json();
+      // Remember it so its bubble can animate in from the send button
+      set({ lastSentId: data?._id ?? null });
       get().addMessage(data);
       return true;
     } catch (error) {
@@ -85,6 +130,11 @@ export const useChatStore = create((set, get) => ({
     if (!socket) return;
 
     socket.off("newMessage");
+    socket.off("messageUpdated");
+    socket.off("messageDeleted");
+    // Edits and deletions only touch messages already on screen, so no conversation check is needed
+    socket.on("messageUpdated", (message) => get().replaceMessage(message));
+    socket.on("messageDeleted", ({ _id }) => get().removeMessage(_id));
     socket.on("newMessage", (newMessage) => {
       // Read the current user/chat at event time, not at store creation
       const authUser = useUserStore.getState().authUser;
@@ -103,5 +153,7 @@ export const useChatStore = create((set, get) => ({
     const socket = useUserStore.getState().socket;
     if (!socket) return;
     socket.off("newMessage");
+    socket.off("messageUpdated");
+    socket.off("messageDeleted");
   },
 }));

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { API_BASE_URL, readError } from "../config/api";
+import { useProfileStore } from "./useProfileStore";
 
 
 export const usePostStore = create((set, get) => ({
@@ -71,6 +72,45 @@ export const usePostStore = create((set, get) => ({
       return { ok: false, message: "Could not reach the server" };
     } finally {
       set({ isCreatingPost: false });
+    }
+  },
+
+  // Change a post's text. Only its author can; the server checks.
+  editPost: async (id, description) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/post/updatePost`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ id, data: { description } }),
+      });
+      if (!res.ok) return { ok: false, message: await readError(res, "Your changes weren't saved") };
+      // Keep the populated author; only the text changed
+      const patch = (list) => list?.map((p) => (p._id === id ? { ...p, description } : p));
+      set((s) => ({ allPosts: patch(s.allPosts) }));
+      useProfileStore.setState((s) => ({ posts: patch(s.posts) }));
+      return { ok: true };
+    } catch {
+      return { ok: false, message: "Could not reach the server" };
+    }
+  },
+
+  // Delete a post for everyone. Only its author can.
+  deletePost: async (id) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/post/deletePost`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) return { ok: false, message: await readError(res, "The post wasn't deleted") };
+      const drop = (list) => list?.filter((p) => p._id !== id);
+      set((s) => ({ allPosts: drop(s.allPosts) }));
+      useProfileStore.setState((s) => ({ posts: drop(s.posts) }));
+      return { ok: true };
+    } catch {
+      return { ok: false, message: "Could not reach the server" };
     }
   },
 

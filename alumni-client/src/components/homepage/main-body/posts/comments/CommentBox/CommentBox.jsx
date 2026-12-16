@@ -1,16 +1,24 @@
-import React from "react";
-import Input from "../../../../../common/Input/Input.jsx";
+import { useState } from "react";
+import { SendHorizontal } from "lucide-react";
 import { usePostStore } from "../../../../../../store/usePostStore.js";
 import { useUserStore } from "../../../../../../store/useUserStore.js";
 
 function CommentBox({ localPost, setLocalPost }) {
-  const { authUser } = useUserStore();
-  const [comment, setComment] = React.useState("");
+  const authUser = useUserStore((s) => s.authUser);
+  const [comment, setComment] = useState("");
+  const [sending, setSending] = useState(false);
   const { commentOnPost } = usePostStore();
 
-  const handleSubmit = async () => {
-    if (!comment.trim()) return;
-    const newPost = await commentOnPost(localPost._id, comment);
+  if (!authUser) {
+    return <p className="mt-3 px-1 text-sm text-muted-foreground">Log in to comment.</p>;
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!comment.trim() || sending) return;
+    setSending(true);
+    const newPost = await commentOnPost(localPost._id, comment.trim());
+    setSending(false);
     // Keep the typed comment if posting failed
     if (!newPost) return;
     setLocalPost((prev) => ({ ...prev, comments: newPost.comments }));
@@ -18,46 +26,34 @@ function CommentBox({ localPost, setLocalPost }) {
   };
 
   return (
-    <div className="flex items-start gap-3 m-2 p-2 bg-white dark:bg-zinc-800 rounded-xl transition-colors">
-      {/* Profile Picture */}
-      <div className="rounded-full h-12 w-12 shrink-0">
-        <img
-          src={authUser?.image || "/avatar.png"}
-          alt="profile-picture"
-          className="rounded-full h-full w-full object-cover"
-        />
-      </div>
-
-      {/* Input Field */}
-      <div className="flex-1">
-        <Input
-          placeholder="Write your comment..."
+    <form onSubmit={handleSubmit} className="mt-3 flex items-center gap-2.5">
+      <img
+        src={authUser.image || "/avatar.png"}
+        alt=""
+        onError={(e) => (e.currentTarget.src = "/avatar.png")}
+        className="size-8 shrink-0 rounded-full object-cover"
+      />
+      <div className="relative min-w-0 flex-1">
+        <label htmlFor={`comment-${localPost._id}`} className="sr-only">
+          Write a comment
+        </label>
+        <input
+          id={`comment-${localPost._id}`}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          className="w-full bg-gray-100 dark:bg-zinc-700 text-black dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400 px-4 py-2 rounded-full transition-colors"
+          placeholder="Write a comment"
+          autoComplete="off"
+          className="h-10 w-full rounded-full border border-transparent bg-muted/60 pl-4 pr-11 text-sm placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
+        <button
+          type="submit"
+          aria-label="Send comment"
+          disabled={!comment.trim() || sending}
+          className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent">
+          <SendHorizontal className="size-4" />
+        </button>
       </div>
-
-      {/* Send Button */}
-      <button
-        aria-label="Send comment"
-        onClick={handleSubmit}
-        className="h-10 w-10 bg-gray-200 dark:bg-zinc-700 hover:bg-gray-300 dark:hover:bg-zinc-600 rounded-full flex items-center justify-center transition-colors">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={1.5}
-          stroke="currentColor"
-          className="w-5 h-5 text-gray-700 dark:text-white">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5"
-          />
-        </svg>
-      </button>
-    </div>
+    </form>
   );
 }
 

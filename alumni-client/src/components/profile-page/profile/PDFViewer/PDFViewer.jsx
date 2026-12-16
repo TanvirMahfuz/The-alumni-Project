@@ -1,20 +1,30 @@
-import { pdfjs } from "react-pdf";
-import "react-pdf/dist/Page/AnnotationLayer.css";
-import "react-pdf/dist/Page/TextLayer.css";
-import TabEmpty from "../TabEmpty/TabEmpty.jsx";
+import { FileText } from "lucide-react";
+import ProfileEmpty from "../ProfileEmpty/ProfileEmpty.jsx";
 
-// Set up PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
-
-function PDFViewer({ pdfUrl }) {
+// Resumes can't be previewed yet; offer the file itself when there is one
+function PDFViewer({ pdfUrl, isOwn, name, onEdit }) {
   if (!pdfUrl) {
-    return <TabEmpty title="Resume" message="No resume uploaded yet." />;
+    return isOwn ? (
+      <ProfileEmpty
+        icon={FileText}
+        title="No resume yet"
+        message="Add your resume so people hiring can read it."
+        actionLabel="Add resume"
+        onAction={onEdit}
+      />
+    ) : (
+      <ProfileEmpty icon={FileText} title="No resume yet" message={`${name || "They"} hasn't added a resume.`} />
+    );
   }
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      Temporarily Unavailable
-    </div>
+    <ProfileEmpty
+      icon={FileText}
+      title="Resume"
+      message="Previews aren't available yet. Open the file to read it."
+      actionLabel="Open resume"
+      onAction={() => window.open(pdfUrl, "_blank", "noopener,noreferrer")}
+    />
   );
 }
 

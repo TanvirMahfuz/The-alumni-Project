@@ -53,7 +53,7 @@ function ImageGallery({ images, height = "h-56", mdHeight = "md:h-96" }) {
           images.map((image, index) => (
             <div
               key={index}
-              className={`absolute block w-full md:h-92 h-52 bg-[#f2f2f2] dark:bg-gray-900 rounded-xl -translate-x-1/2 -translate-y-1/2 top-1/2 left-1/2`}
+              className={`absolute block w-full md:h-92 h-52 bg-muted dark:bg-gray-900 rounded-xl -translate-x-1/2 -translate-y-1/2 top-1/2 left-1/2`}
               data-carousel-item={index === 0 ? "active" : ""}
               style={{
                 display: index === currentIndex ? "block" : "none",

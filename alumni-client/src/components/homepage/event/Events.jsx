@@ -1,73 +1,143 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useWide } from "../../../hooks/useWide";
+import { Loader2 } from "lucide-react";
 import Group from "./group/Group.jsx";
-import Header from "./Header/Header";
+import PageHeader from "../../common/PageHeader/PageHeader.jsx";
+import ListToolbar, { FilterChips, FilterSelect } from "../../common/ListToolbar/ListToolbar.jsx";
 import EventForm from "./eventForm/EventForm";
 import Modal from "../../common/Modal/Modal.jsx";
 import Applicants from "./applicants/Applicants.jsx";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useEventStore } from "../../../store/useEventStore.js";
+import { useUserStore } from "../../../store/useUserStore.js";
+import { categoryLabel, isPast } from "./utils/eventDates";
+
+// What the search looks at
+const matches = (event, q) =>
+  !q ||
+  [event.title, event.location, event.description, categoryLabel(event.category)]
+    .filter(Boolean)
+    .some((field) => field.toLowerCase().includes(q));
 
 function Events() {
-  const { isLoading, openForm, setOpenForm, selectedEvent } = useEventStore();
+  const { events, getEvents, isLoading, openForm, setOpenForm, selectedEvent, closeSelectedEvent } =
+    useEventStore();
+  const me = useUserStore((s) => s.authUser);
+  const wide = useWide();
+  const [query, setQuery] = useState("");
+  const [when, setWhen] = useState("all");
+  const [category, setCategory] = useState("all");
+
+  useEffect(() => {
+    getEvents();
+    // Leaving the page closes the details, so it doesn't reopen on return
+    return () => closeSelectedEvent();
+  }, [getEvents, closeSelectedEvent]);
+
+  const upcoming = events.filter((e) => !isPast(e));
+  const going = (e) => Boolean(me) && (e.onBoard ?? []).includes(me._id);
+  const mine = upcoming.filter(going).length;
+  const summary =
+    upcoming.length === 0
+      ? "Nothing coming up yet. Start something: a meetup, a workshop or a talk."
+      : `${upcoming.length} coming up${mine ? `, and you're going to ${mine}` : ""}. Meetups, workshops and talks from the ICT community.`;
+
+  // Only offer the kinds of event that exist
+  const categories = useMemo(
+    () => [...new Set(events.map((e) => e.category).filter(Boolean))].sort(),
+    [events]
+  );
+  const whenOptions = [
+    { value: "all", label: "All", count: events.length },
+    { value: "upcoming", label: "Upcoming", count: upcoming.length },
+    ...(me ? [{ value: "going", label: "Going", count: events.filter(going).length }] : []),
+    { value: "past", label: "Past", count: events.length - upcoming.length },
+  ];
+  const q = query.trim().toLowerCase();
+  const shown = events.filter(
+    (e) =>
+      matches(e, q) &&
+      (category === "all" || e.category === category) &&
+      (when === "all" ||
+        (when === "upcoming" && !isPast(e)) ||
+        (when === "past" && isPast(e)) ||
+        (when === "going" && going(e)))
+  );
+  const filtering = Boolean(q) || when !== "all" || category !== "all";
+  const reset = () => {
+    setQuery("");
+    setWhen("all");
+    setCategory("all");
+  };
 
   return (
-    <div className="h-screen px-6 overflow-y-auto bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
-      <Header openForm={openForm} setOpenForm={setOpenForm} />
+    <div className="relative h-full overflow-y-auto">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8 pb-32">
+        <PageHeader title="Events" summary={summary} actionLabel="Create event" onAction={() => setOpenForm(true)} />
 
-      {openForm && (
-        <Modal isOpen={openForm} onClose={() => setOpenForm(false)}>
-          {isLoading ? (
-            <div className="w-full h-full flex flex-col justify-center items-center space-y-4 bg-gray-100 dark:bg-gray-800 rounded-md mt-[8%]">
-              {/* Spinner */}
-              <svg
-                className="animate-spin -ml-1 mr-3 h-10 w-10 text-cyan-500"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                aria-label="Loading spinner"
-                role="img">
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-              </svg>
+        {events.length > 0 && (
+          <ListToolbar query={query} onQuery={setQuery} placeholder="Event, place or topic" searchLabel="Search events">
+            <FilterChips label="When" options={whenOptions} value={when} onChange={setWhen} />
+            {categories.length > 1 && (
+              <FilterSelect
+                label="Kind of event"
+                value={category}
+                onChange={setCategory}
+                options={[
+                  { value: "all", label: "Any kind" },
+                  ...categories.map((c) => ({ value: c, label: categoryLabel(c) })),
+                ]}
+              />
+            )}
+          </ListToolbar>
+        )}
 
-              {/* Text */}
-              <p className="text-xl font-semibold text-gray-700 dark:text-gray-300 select-none">
-                Creating Your Event...
-              </p>
+        <div
+          className={`pt-6 ${
+            selectedEvent && wide ? "grid grid-cols-[minmax(0,1fr)_22rem] gap-8" : ""
+          }`}>
+          {filtering && shown.length === 0 ? (
+            <div className="py-12 text-center">
+              <p className="font-medium">No events match that</p>
+              <button
+                type="button"
+                onClick={reset}
+                className="mt-2 cursor-pointer text-sm font-semibold text-primary hover:underline underline-offset-2">
+                Show all events
+              </button>
             </div>
           ) : (
-            <EventForm openForm={openForm} setOpenForm={setOpenForm} />
+            <Group events={shown} />
+          )}
+
+          {/* Details beside the list on wide screens */}
+          {selectedEvent && wide && (
+            <aside aria-label="Event details" className="glass sticky top-6 self-start rounded-2xl p-5">
+              <Applicants />
+            </aside>
+          )}
+        </div>
+      </div>
+
+      {/* ...and in a dialog on narrower ones */}
+      <Dialog open={Boolean(selectedEvent) && !wide} onOpenChange={(open) => !open && closeSelectedEvent()}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogTitle className="sr-only">{selectedEvent?.title ?? "Event details"}</DialogTitle>
+          <Applicants showClose={false} />
+        </DialogContent>
+      </Dialog>
+
+      {openForm && (
+        <Modal isOpen={openForm} onClose={() => setOpenForm(false)} title="Create event">
+          {isLoading ? (
+            <div className="mt-[8%] flex h-full w-full flex-col items-center justify-center gap-4 rounded-md">
+              <Loader2 aria-hidden="true" className="size-10 animate-spin text-primary" />
+              <p className="select-none text-lg font-semibold text-foreground">Creating your event…</p>
+            </div>
+          ) : (
+            <EventForm setOpenForm={setOpenForm} />
           )}
         </Modal>
-      )}
-
-      {selectedEvent ? (
-        <div className="flex gap-4 transition-all duration-500 ease-in-out">
-          <div
-            className={`transition-all duration-500 ease-in-out ${
-              selectedEvent ? "w-2/3" : "w-full"
-            }`}>
-            <Group />
-          </div>
-
-          {/* Only show Applicants if selectedEvent exists */}
-          <div
-            className={`transition-all duration-200 ease-in-out mt-4 ${
-              selectedEvent ? "w-1/3 opacity-100" : "w-0 opacity-0"
-            } overflow-hidden`}>
-            {selectedEvent && <Applicants />}
-          </div>
-        </div>
-      ) : (
-        <Group />
       )}
     </div>
   );

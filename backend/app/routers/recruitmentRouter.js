@@ -16,14 +16,14 @@ import { isLoggedIn, isAdmin } from "../middlewares/auth.middleware.js";
 const recruitmentRouter = Router();
 
 // Static paths must be registered before "/:id" or they get captured by it
-recruitmentRouter.get("/", getJobPostings);
-recruitmentRouter.get("/search", searchJobPostingsController);
+recruitmentRouter.get("/", isLoggedIn, getJobPostings);
+recruitmentRouter.get("/search", isLoggedIn, searchJobPostingsController);
 recruitmentRouter.get("/my-jobs", isLoggedIn, getMyJobPostings);
 recruitmentRouter.post("/create", isLoggedIn, createJobPosting);
 recruitmentRouter.post("/review", isLoggedIn, reviewForJobController);
 recruitmentRouter.post("/expire-old", isLoggedIn, isAdmin, expireOldJobs);
 
-recruitmentRouter.get("/:id", getJobPosting);
+recruitmentRouter.get("/:id", isLoggedIn, getJobPosting);
 recruitmentRouter.put("/:id", isLoggedIn, updateJobPostingController);
 recruitmentRouter.delete("/:id", isLoggedIn, deleteJobPostingController);
 recruitmentRouter.post("/:id/apply", isLoggedIn, reviewForJobController);

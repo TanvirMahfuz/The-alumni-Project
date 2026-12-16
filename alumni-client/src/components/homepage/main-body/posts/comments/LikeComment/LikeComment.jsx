@@ -1,9 +1,5 @@
 import React from "react";
-import {
-  commentIcon,
-  likeIcon,
-  likedSolidIcon,
-} from "../../../../../../assets/icons.jsx";
+import { MessageCircle, ThumbsUp } from "lucide-react";
 import { useUserStore } from "../../../../../../store/useUserStore.js";
 import { usePostStore } from "../../../../../../store/usePostStore.js";
 
@@ -24,10 +20,7 @@ function LikeComment({
   };
 
   const handleLike = () => {
-    if (!authUser) {
-      console.warn("User not authenticated, cannot like.");
-      return;
-    }
+    if (!authUser) return;
 
     const alreadyLiked = localPost.likes.includes(authUser._id);
 
@@ -50,38 +43,27 @@ function LikeComment({
     setLiked(localPost.likes.includes(authUser?._id));
   }, [localPost.likes, authUser?._id]);
 
+  const likes = localPost?.likes?.length ?? 0;
+  const comments = localPost?.comments?.length ?? 0;
+  const action =
+    "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+
   return (
-    <div className="w-full px-4 flex justify-between items-center">
-      {/* Like Button */}
-      <div
-        className="flex gap-1 items-center rounded-xl px-4 py-2 
-             text-gray-700 dark:text-gray-200 
-             cursor-pointer transition group"
-        onClick={handleLike}>
-        <span className="transition-colors text-inherit group-hover:text-blue-600 dark:group-hover:text-blue-400">
-          {liked ? likedSolidIcon : likeIcon}
-        </span>
-        <div className="transition-colors text-inherit group-hover:text-blue-600 dark:group-hover:text-blue-400">
-          {`${localPost?.likes?.length ?? 0} ${
-            (localPost?.likes?.length ?? 0) === 1 ? "Like" : "Likes"
-          }`}
-        </div>
-      </div>
-      <div
-        className="flex gap-1 items-center rounded-xl px-4 py-2 
-             text-gray-700 dark:text-gray-200 
-             cursor-pointer transition group"
-        onClick={handleClick}>
-        <span className="transition-colors text-inherit group-hover:text-blue-600 dark:group-hover:text-blue-400">
-          {commentIcon}
-        </span>
-        <div className="transition-colors text-inherit group-hover:text-blue-600 dark:group-hover:text-blue-400">
-          {`${localPost?.comments?.length ?? 0} ${
-            (localPost?.comments?.length ?? 0) === 1 ? "Comment" : "Comments"
-          }`}
-        </div>
-      </div>
-      {/* Comment Button */}
+    <div className="mt-3 flex items-center gap-1 border-t border-border/60 pt-2 -mx-1.5">
+      <button
+        type="button"
+        onClick={handleLike}
+        disabled={!authUser}
+        aria-pressed={liked}
+        title={authUser ? undefined : "Log in to like posts"}
+        className={`${action} ${liked ? "text-primary" : ""}`}>
+        <ThumbsUp aria-hidden="true" className={`size-[18px] ${liked ? "fill-primary/20" : ""}`} />
+        {likes} {likes === 1 ? "like" : "likes"}
+      </button>
+      <button type="button" onClick={handleClick} aria-expanded={commentsOpen} className={action}>
+        <MessageCircle aria-hidden="true" className="size-[18px]" />
+        {comments} {comments === 1 ? "comment" : "comments"}
+      </button>
     </div>
   );
 }

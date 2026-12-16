@@ -1,43 +1,49 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { usePostStore } from "../../../../../../store/usePostStore.js";
 
 function AllComment({ comments }) {
-  const [completeComments, setCompleteComments] = useState([]);
+  const [complete, setComplete] = useState(null);
   const { getCompleteComments } = usePostStore();
 
   useEffect(() => {
-    async function fetchData() {
-      const completeComments = await getCompleteComments(comments);
-      setCompleteComments(completeComments);
-    }
-    fetchData();
-  }, [comments]);
+    let live = true;
+    getCompleteComments(comments).then((list) => live && setComplete(list));
+    return () => {
+      live = false;
+    };
+  }, [comments, getCompleteComments]);
+
+  if (!comments?.length) {
+    return <p className="mt-3 px-1 text-sm text-muted-foreground">No comments yet.</p>;
+  }
+  if (!complete) {
+    return <p className="mt-3 px-1 text-sm text-muted-foreground">Loading comments…</p>;
+  }
 
   return (
-    <div className="w-full bg-white dark:bg-zinc-800 p-4 h-50 overflow-auto mt-2 rounded-xl flex flex-col gap-4 transition-colors">
-      <h1 className="text-lg pt-2 pb-3 font-[500] text-black dark:text-white transition-colors">
-        All Comments
-      </h1>
-
-      {completeComments?.length > 0 &&
-        completeComments.map((comment) => (
-          <div key={comment._id} className="flex items-center gap-4">
-            <img
-              src={comment?.author?.image || "/avatar.png"}
-              alt={comment?.author?.name || "user"}
-              className="w-11 h-11 rounded-full"
-            />
-            <div className="flex flex-col">
-              <div className="font-[500] text-[15px] text-gray-800 dark:text-gray-100 hover:underline cursor-pointer transition-colors">
-                {comment?.author?.name || "none"}
-              </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400 font-[300] transition-colors">
-                {comment?.content || "none"}
-              </div>
-            </div>
+    <ul className="mt-3 max-h-80 space-y-3 overflow-y-auto pr-1">
+      {complete.map((comment) => (
+        <li key={comment._id} className="flex items-start gap-2.5">
+          <img
+            src={comment?.author?.image || "/avatar.png"}
+            alt=""
+            onError={(e) => (e.currentTarget.src = "/avatar.png")}
+            className="size-8 shrink-0 rounded-full object-cover"
+          />
+          <div className="min-w-0 rounded-2xl bg-muted/60 px-3.5 py-2">
+            {comment?.author?._id ? (
+              <Link to={`/profile/${comment.author._id}`} className="text-sm font-semibold hover:underline underline-offset-2">
+                {comment.author.name}
+              </Link>
+            ) : (
+              <span className="text-sm font-semibold text-muted-foreground">Deleted user</span>
+            )}
+            <p className="whitespace-pre-line break-words text-sm">{comment?.content}</p>
           </div>
-        ))}
-    </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 

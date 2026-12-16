@@ -1,30 +1,44 @@
-import React from "react";
-
+import { useEffect } from "react";
+import { Loader2, Newspaper } from "lucide-react";
 import Post from "../../../homepage/main-body/posts/post/Posts.jsx";
 import { useProfileStore } from "../../../../store/useProfileStore";
-import TabEmpty from "../TabEmpty/TabEmpty.jsx";
+import ProfileEmpty from "../ProfileEmpty/ProfileEmpty.jsx";
 
-function UserPosts({ user }) {
+function UserPosts({ user, isOwn }) {
   const { getUserPosts, isLoading, posts } = useProfileStore();
+  const id = user?._id;
 
-  React.useEffect(() => {
-    if (!user) return;
-    getUserPosts(user._id);
-  }, [getUserPosts, user]);
+  useEffect(() => {
+    if (id) getUserPosts(id);
+  }, [getUserPosts, id]);
 
-  if (!isLoading && !posts?.length) {
-    return <TabEmpty title="Posts" message="No posts shared yet." />;
+  if (isLoading) {
+    return (
+      <p className="glass flex items-center justify-center gap-2 rounded-3xl py-14 text-sm text-muted-foreground">
+        <Loader2 aria-hidden="true" className="size-4 animate-spin" /> Loading posts…
+      </p>
+    );
   }
 
+  if (!posts?.length) {
+    return (
+      <div className="glass rounded-3xl">
+        <ProfileEmpty
+          icon={Newspaper}
+          title="No posts yet"
+          message={isOwn ? "What you share on the feed shows up here." : `${user?.name?.split(" ")[0] || "They"} hasn't posted yet.`}
+        />
+      </div>
+    );
+  }
+
+  // Newest first
+  const sorted = [...posts].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   return (
-    <div className="mt-6 bg-white dark:bg-gray-900 my-4 p-4 rounded-2xl min-h-[100px]">
-      {isLoading ? (
-        <div className="flex justify-center items-center h-32">
-          <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
-        </div>
-      ) : (
-        posts.map((post) => <Post key={post._id} post={post} />)
-      )}
+    <div className="space-y-4">
+      {sorted.map((post) => (
+        <Post key={post._id} post={post} />
+      ))}
     </div>
   );
 }

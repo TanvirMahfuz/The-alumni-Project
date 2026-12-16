@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { API_BASE_URL, readError } from "../config/api";
+import { toast } from "sonner";
 import { useUserStore } from "./useUserStore";
 
 
@@ -21,21 +22,23 @@ export const useEventStore = create((set, get) => ({
     }
   },
 
+  // Opens the details panel straight away; `attendees` (full profiles) is null while loading.
+  // `onBoard` stays the list of ids that the event list uses for counts.
   setSelectedEvent: async (eventId) => {
     set({ fetchError: null });
-    try {
-      const event = get().events.find((event) => event._id === eventId);
-      if (event) {
-        const onBoard = await get().getOnBoardUsers(event._id);
-        set({ selectedEvent: { ...event, onBoard } });
-      } else {
-        throw new Error("Event not found");
-      }
-    } catch (error) {
-      set({ fetchError: error.message || "Failed to set selected event" });
-      console.error("setSelectedEvent error:", error);
+    const event = get().events.find((e) => e._id === eventId);
+    if (!event) {
+      set({ fetchError: "Event not found" });
+      return;
+    }
+    set({ selectedEvent: { ...event, attendees: null } });
+    const attendees = await get().getOnBoardUsers(eventId);
+    if (get().selectedEvent?._id === eventId) {
+      set({ selectedEvent: { ...get().selectedEvent, attendees } });
     }
   },
+
+  closeSelectedEvent: () => set({ selectedEvent: null }),
 
   setOpenForm: (openForm) => set({ openForm }),
 
@@ -124,10 +127,30 @@ export const useEventStore = create((set, get) => ({
   },
 
   setOnBoard: async (eventId) => {
-    if (!useUserStore.getState().authUser) {
-      alert("Please log in to join this event");
+    const me = useUserStore.getState().authUser;
+    if (!me) {
+      toast.error("Log in to join events");
       return;
     }
+    // Mark the event as joined everywhere it is shown
+    const markJoined = () =>
+      set((state) => ({
+        events: state.events.map((e) =>
+          e._id === eventId && !(e.onBoard ?? []).includes(me._id)
+            ? { ...e, onBoard: [...(e.onBoard ?? []), me._id] }
+            : e
+        ),
+        selectedEvent:
+          state.selectedEvent?._id === eventId
+            ? {
+                ...state.selectedEvent,
+                onBoard: [...new Set([...(state.selectedEvent.onBoard ?? []), me._id])],
+                attendees: state.selectedEvent.attendees?.some((u) => u._id === me._id)
+                  ? state.selectedEvent.attendees
+                  : [...(state.selectedEvent.attendees ?? []), me],
+              }
+            : state.selectedEvent,
+      }));
     set({ fetchError: null, onBoardingId: eventId });
     try {
       const data = { eventId };
@@ -139,17 +162,57 @@ export const useEventStore = create((set, get) => ({
       });
 
       if (!response.ok) {
-        throw new Error(await readError(response, "Failed to join event"));
+        const message = await readError(response, "Couldn't join the event");
+        // Already on the list (e.g. joined in another tab): treat as joined
+        if (/already/i.test(message)) {
+          markJoined();
+          return;
+        }
+        throw new Error(message);
       }
-      // Refresh the open applicants panel if it shows this event
-      if (get().selectedEvent?._id === eventId) {
-        const onBoard = await get().getOnBoardUsers(eventId);
-        set({ selectedEvent: { ...get().selectedEvent, onBoard } });
-      }
-      alert("You have been added to the onBoard list");
+      markJoined();
+      const title = get().events.find((e) => e._id === eventId)?.title;
+      toast.success(title ? `You're going to ${title}` : "You're going");
     } catch (error) {
-      set({ fetchError: error.message || "Error saving event onBoard" });
-      alert(error.message);
+      set({ fetchError: error.message || "Couldn't join the event" });
+      toast.error(error.message || "Couldn't join the event");
+    } finally {
+      set({ onBoardingId: null });
+    }
+  },
+
+  // Take yourself off the list. Updates the screen first and puts it back if the request fails.
+  leaveEvent: async (eventId) => {
+    const me = useUserStore.getState().authUser;
+    if (!me) return;
+    const before = { events: get().events, selectedEvent: get().selectedEvent };
+    set((state) => ({
+      onBoardingId: eventId,
+      events: state.events.map((e) =>
+        e._id === eventId ? { ...e, onBoard: (e.onBoard ?? []).filter((id) => id !== me._id) } : e
+      ),
+      selectedEvent:
+        state.selectedEvent?._id === eventId
+          ? {
+              ...state.selectedEvent,
+              onBoard: (state.selectedEvent.onBoard ?? []).filter((id) => id !== me._id),
+              attendees: state.selectedEvent.attendees?.filter((u) => u._id !== me._id) ?? null,
+            }
+          : state.selectedEvent,
+    }));
+    try {
+      const response = await fetch(`${API_BASE_URL}/event/leave`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ eventId }),
+      });
+      if (!response.ok) throw new Error(await readError(response, "Couldn't leave the event"));
+      const title = get().events.find((e) => e._id === eventId)?.title;
+      toast(title ? `You're no longer going to ${title}` : "You're no longer going");
+    } catch (error) {
+      set(before);
+      toast.error(error.message || "Couldn't leave the event");
     } finally {
       set({ onBoardingId: null });
     }

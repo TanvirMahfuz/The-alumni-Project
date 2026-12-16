@@ -2,21 +2,14 @@ import React from "react";
 import { cameraIcon } from "../../../../../assets/icons";
 import { useUserStore } from "../../../../../store/useUserStore";
 import { imagesToBase64 } from "../../../../../bin/Image2base64";
-import { FILE_UPLOADS_ENABLED } from "../../../../../config/uploads";
-import UploadUnavailable from "../../../../common/UploadUnavailable/UploadUnavailable";
+import { FILE_UPLOADS_ENABLED, UPLOADS_DISABLED_MESSAGE } from "../../../../../config/uploads";
+import { toast } from "sonner";
 
 function AvatarSection() {
   const { authUser, updateUser } = useUserStore();
   const [formData, setFormData] = React.useState({});
   const [loading, setLoading] = React.useState(false); // ⬅️ Loading state
   const fileInputRef = React.useRef(null);
-  const [showUploadNotice, setShowUploadNotice] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!showUploadNotice) return;
-    const timer = setTimeout(() => setShowUploadNotice(false), 3000);
-    return () => clearTimeout(timer);
-  }, [showUploadNotice]);
 
   React.useEffect(() => {
     setFormData(authUser);
@@ -24,7 +17,7 @@ function AvatarSection() {
 
   const handleEditClick = () => {
     if (!FILE_UPLOADS_ENABLED) {
-      setShowUploadNotice(true);
+      toast.info(UPLOADS_DISABLED_MESSAGE);
       return;
     }
     fileInputRef.current.click();
@@ -48,12 +41,12 @@ function AvatarSection() {
   };
 
   return (
-    <div className="relative w-32 h-32 md:w-40 md:h-40 mx-auto">
+    <div className="relative size-28">
       {/* Avatar image */}
       <img
         src={formData?.image?.length > 0 ? formData.image : "/avatar.png"}
-        alt="Profile"
-        className={`rounded-full w-full h-full object-cover cursor-pointer transition duration-300 hover:opacity-80 border-4 border-teal-600 shadow-lg ${
+        alt=""
+        className={`size-full cursor-pointer rounded-full object-cover ring-4 ring-background shadow-md transition duration-300 hover:opacity-85 ${
           loading ? "opacity-50" : ""
         }`}
         onClick={handleEditClick}
@@ -61,24 +54,19 @@ function AvatarSection() {
 
       {/* Loading overlay */}
       {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-50 rounded-full dark:bg-gray-800">
-          <div className="w-8 h-8 border-4 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
+        <div className="absolute inset-0 flex items-center justify-center rounded-full bg-background/60">
+          <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
         </div>
       )}
 
       {/* Camera icon overlay */}
-      <div
+      <button
+        type="button"
+        aria-label="Change profile photo"
         onClick={handleEditClick}
-        className="absolute text-teal-700 bottom-2 right-2 bg-white p-1 rounded-full shadow cursor-pointer hover:scale-105 transition-transform z-10 dark:bg-gray-800">
+        className="absolute -bottom-0.5 -right-0.5 z-10 grid size-9 cursor-pointer place-items-center rounded-full bg-background text-primary shadow ring-1 ring-border transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5">
         {cameraIcon}
-      </div>
-
-      {showUploadNotice && (
-        <UploadUnavailable
-          compact
-          className="absolute top-full left-1/2 -translate-x-1/2 mt-2 whitespace-nowrap"
-        />
-      )}
+      </button>
 
       {/* Hidden file input */}
       {FILE_UPLOADS_ENABLED && (

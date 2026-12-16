@@ -14,20 +14,20 @@ export const useProfileStore = create((set) => ({
         credentials: "include",
       });
       const data = await res.json();
-      set({ profile: data.user });
+      set({ profile: res.ok ? data.user : null });
     } catch (err) {
       console.error("Error fetching profile:", err);
     }
   },
   getUserPosts: async (id) => {
-    set({ isLoading: true });
+    // Clear the last person's posts so they don't flash up
+    set({ isLoading: true, posts: [] });
     try {
       const res = await fetch(`${API_BASE_URL}/user/userPosts/${id}`, {
         credentials: "include",
       });
       const data = await res.json();
-      // console.log(data);
-      set({ posts: data.posts, isLoading: false });
+      set({ posts: Array.isArray(data.posts) ? data.posts : [], isLoading: false });
       
     } catch (err) {
       console.error("Error fetching posts:", err);

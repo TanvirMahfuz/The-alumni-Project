@@ -3,10 +3,10 @@ import { getAllJobPostings } from "../../services/recruitmentServices.js";
 
 // @desc    Get all job postings
 // @route   GET /api/recruitment
-// @access  Public
+// @access  Private
 export const getJobPostings = async (req, res) => {
   try {
-    const jobPostings = await getAllJobPostings();
+    const jobPostings = await getAllJobPostings(req.user?._id);
 
     res.status(200).json({
       success: true,

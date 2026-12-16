@@ -1,111 +1,123 @@
+import { useNavigate } from "react-router-dom";
+import { MessageCircle, Pencil } from "lucide-react";
 import { useUserStore } from "../../../../store/useUserStore.js";
+import { useChatStore } from "../../../../store/useChatStore";
 import Contacts from "./Contacts/Contacts";
-import { BuildingOfficeIcon, BriefcaseIcon } from "@heroicons/react/24/outline";
 import AvatarSection from "./AvatarSection/AvatarSection.jsx";
 
-const ProfileBrief = ({ user }) => {
-  const { authUser } = useUserStore();
+const clean = (s) => (typeof s === "string" ? s.trim() : "");
+const sinceOf = (date) => {
+  if (!date) return "";
+  const d = new Date(date);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+};
+
+function Chips({ title, items, emptyAction }) {
+  if (!items.length && !emptyAction) return null;
+  return (
+    <section aria-label={title} className="border-t border-border/70 pt-5">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {items.length ? (
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {items.map((item, i) => (
+            <li key={i} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+              {item}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        emptyAction
+      )}
+    </section>
+  );
+}
+
+// The card on the left: who this is, what they do now, how to reach them
+const ProfileBrief = ({ user, isOwn, onEdit }) => {
+  const authUser = useUserStore((s) => s.authUser);
+  const setSelectedChatUser = useChatStore((s) => s.setSelectedChatUser);
+  const navigate = useNavigate();
+
+  const job = (user?.currentPost ?? []).find((j) => clean(j.title) || clean(j.company));
+  const role = job ? [clean(job.title), clean(job.company)].filter(Boolean).join(" at ") : "";
+  const since = job ? sinceOf(job.startDate) : "";
+  const session = clean(user?.session);
+  const skills = (user?.skills ?? []).map((s) => clean(s?.title)).filter(Boolean);
+  const interests = (user?.futureInterests ?? []).map(clean).filter(Boolean);
+
+  const addLink = (label) => (
+    <button
+      type="button"
+      onClick={onEdit}
+      className="mt-2 cursor-pointer text-sm font-medium text-primary hover:underline underline-offset-2">
+      {label}
+    </button>
+  );
 
   return (
-    <div className="w-full py-6 lg:w-2/5 bg-gray-50 dark:bg-gray-800 px-6 pl-10 rounded-lg text-center shadow-sm">
-      {authUser && authUser._id === user?._id ? (
-        <AvatarSection />
+    <div className="glass relative rounded-3xl p-6 sm:p-7">
+      {/* The card's one action, kept small in the corner */}
+      {isOwn ? (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="absolute right-4 top-4 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Pencil aria-hidden="true" className="size-3.5" />
+          Edit
+        </button>
       ) : (
-        <img
-          src={user?.image || "/avatar.png"}
-          alt="Profile"
-          className="rounded-full w-40 h-40 mx-auto object-cover cursor-pointer transition duration-300 border-4 border-teal-600 shadow-lg"
-        />
+        authUser && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedChatUser(user);
+              navigate("/chat");
+            }}
+            className="absolute right-4 top-4 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            <MessageCircle aria-hidden="true" className="size-3.5" />
+            Message
+          </button>
+        )
+      )}
+      <div className={`flex items-center gap-5 ${isOwn ? "pr-16" : authUser ? "pr-24" : ""}`}>
+        <div className="shrink-0">
+          {isOwn ? (
+            <AvatarSection />
+          ) : (
+            <img
+              src={user?.image || "/avatar.png"}
+              alt=""
+              onError={(e) => (e.currentTarget.src = "/avatar.png")}
+              className="size-28 rounded-full object-cover shadow-md ring-4 ring-background"
+            />
+          )}
+        </div>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight">{user?.name}</h1>
+          {session && <p className="mt-1 text-sm text-muted-foreground">Class of {session.replace("-", "–")}</p>}
+        </div>
+      </div>
+
+      {role && (
+        <p className="mt-5 font-medium">
+          {role}
+          {since && <span className="mt-0.5 block text-sm font-normal text-muted-foreground">Since {since}</span>}
+        </p>
       )}
 
-      <h2 className="mt-4 text-2xl font-semibold text-gray-800 dark:text-gray-100">
-        {user?.name ?? "John Doe"}
-      </h2>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        {user?.session || "2019-2020"}
-      </p>
+      {clean(user?.bio) ? (
+        <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{user.bio}</p>
+      ) : (
+        isOwn && addLink("Add a short bio")
+      )}
 
-      <p className="mt-4 text-[15px] font-[300] text-gray-600 dark:text-gray-300">
-        {user?.bio || ""}
-      </p>
-
-      <Contacts contacts={user?.contacts} />
-
-      <div className="mt-6 text-gray-700 dark:text-gray-300 text-left">
-        {user?.currentPost && user.currentPost.length > 0 ? (
-          user.currentPost.map((job, idx) => (
-            <div key={idx}>
-              <div className="flex items-center gap-2 text-md">
-                <BriefcaseIcon className="h-5 w-5 text-gray-700 dark:text-gray-200" />
-                <span className="font-medium">
-                  {job.title || "No job found"}
-                </span>
-              </div>
-              <div className=" flex items-center gap-2 text-md">
-                <BuildingOfficeIcon className="h-5 w-5 text-gray-700 dark:text-gray-200" />
-                <span className="font-medium">
-                  {job.company || "No company found"}
-                </span>
-              </div>
-              <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                Since{" "}
-                {job.startDate
-                  ? new Date(job.startDate).toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "long",
-                      day: "2-digit",
-                    })
-                  : "Unknown date"}
-              </p>
-            </div>
-          ))
-        ) : (
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Studied at {user?.education[0]?.institute || "No university"}
-          </p>
-        )}
+      <div className="mt-5 empty:hidden">
+        <Contacts contacts={user?.contacts} />
       </div>
 
-      {/* Skills Section */}
-      <div className="mt-8 text-left">
-        <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">
-          Skills
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {user?.skills && user.skills.length > 0 ? (
-            user.skills.map((skill) => (
-              <span
-                key={skill._id}
-                className="bg-[#daf2f0] dark:bg-teal-900 text-teal-700 dark:text-teal-300 text-xs px-3 py-1 rounded-full">
-                {skill.title || "Unnamed Skill"}
-              </span>
-            ))
-          ) : (
-            <p className="text-sm text-gray-500 dark:text-gray-400 p-4">
-              No skills added.
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="mt-8 text-left">
-        <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">
-          Interests
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {user?.futureInterests && user.futureInterests.length > 0 ? (
-            user.futureInterests.map((interest,index) => (
-              <span
-                key={index}
-                className="bg-[#daf2f0] dark:bg-teal-900 text-teal-700 dark:text-teal-300 text-xs px-3 py-1 rounded-full">
-                {interest|| "Unnamed interest"}
-              </span>
-            ))
-          ) : (
-            <p className="text-sm text-gray-500 dark:text-gray-400 p-4">
-              No interests added.
-            </p>
-          )}
-        </div>
+      <div className="mt-6 space-y-5">
+        <Chips title="Skills" items={skills} emptyAction={isOwn && addLink("Add your skills")} />
+        <Chips title="Interests" items={interests} emptyAction={isOwn && addLink("Add what you're interested in")} />
       </div>
     </div>
   );

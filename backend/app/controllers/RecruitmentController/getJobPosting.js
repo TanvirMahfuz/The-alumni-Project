@@ -14,9 +14,16 @@ export const getJobPosting = async (req, res) => {
         .json({ success: false, message: "Job posting not found" });
     }
 
+    // Only the person who posted the job sees who applied
+    const job = jobPosting.toObject();
+    const isAuthor = req.user && job.author?._id?.toString() === req.user._id.toString();
+    if (!isAuthor) {
+      job.applicationCount = job.applications?.length ?? 0;
+      delete job.applications;
+    }
     res.status(200).json({
       success: true,
-      data: jobPosting,
+      data: job,
     });
   } catch (error) {
     console.error("Error getting job posting:", error);

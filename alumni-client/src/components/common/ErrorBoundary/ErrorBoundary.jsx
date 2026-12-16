@@ -25,7 +25,7 @@ class ErrorBoundary extends React.Component {
   render() {
     if (!this.state.hasError) return this.props.children;
     return (
-      <div className="h-[calc(100vh-80px)] flex flex-col items-center justify-center gap-4 text-center px-4 text-gray-700 dark:text-gray-200">
+      <div className="h-full flex flex-col items-center justify-center gap-4 text-center px-4 text-gray-700 dark:text-gray-200">
         <h1 className="text-2xl font-semibold">Something went wrong</h1>
         <p className="text-gray-500 dark:text-gray-400">
           This page hit an error. Try reloading it.

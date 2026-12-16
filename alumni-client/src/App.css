@@ -3,12 +3,12 @@
 
 *{
   /* font-family: "Raleway", sans-serif; */
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --bg-light: #f5f5f5;
-  --bg-dark: #1a1a1a;
+  --bg-light: #F5F7F8;
+  --bg-dark: #0F1417;
 }
 html, body {
   background-color: var(--bg-light) !important;
@@ -24,10 +24,10 @@ html.dark body {
 }
 /* Text, inputs and scrollbars with no explicit color follow the theme */
 html {
-  color: #111827;
+  color: #18222B;
   color-scheme: light;
 }
 html.dark {
-  color: #e5e7eb;
+  color: #E4E9EC;
   color-scheme: dark;
 }

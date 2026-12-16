@@ -7,14 +7,13 @@ import EmptyState from "../../common/EmptyState/EmptyState.jsx";
 import { FaRegNewspaper } from "react-icons/fa";
 function Mainbody() {
   const { allPosts, getAllPosts } = usePostStore();
-  const [sidebarToggler, setSidebarToggler] = React.useState("users");
   const [loaded, setLoaded] = React.useState(false);
   React.useEffect(() => {
     getAllPosts().finally(() => setLoaded(true));
   }, []);
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-8 xl:grid-cols-9 mt-4 ">
-      <div className="h-screen w-full col-span-1 md:col-span-8 xl:col-span-6 px-4 overflow-y-auto">
+    <div className="h-full grid grid-cols-1 lg:grid-cols-8 xl:grid-cols-9 pt-4">
+      <div className="relative h-full w-full col-span-1 md:col-span-8 xl:col-span-6 px-4 pb-24 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <CreatePost />
         {loaded && !allPosts?.length && (
           <EmptyState
@@ -23,14 +22,17 @@ function Mainbody() {
             message="Nothing has been shared yet. Be the first to start a conversation by creating a post above."
           />
         )}
-        {allPosts &&
-          allPosts.map((post) => (
-            <Posts className="mt-20" key={post._id} post={post} />
-          ))}
+        {allPosts?.length > 0 && (
+          <div className="mt-4 space-y-4">
+            {allPosts.map((post) => (
+              <Posts key={post._id} post={post} />
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="hidden lg:col-span-3 xl:block">
-        <SidebarLeft {...{ sidebarToggler, setSidebarToggler }} />
+      <div className="hidden lg:col-span-3 xl:block h-full overflow-y-auto">
+        <SidebarLeft />
       </div>
     </div>
   );

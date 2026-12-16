@@ -8,7 +8,7 @@ function Miniprofile() {
     authUser?.image?.length > 0 ? authUser.image : "/avatar.png";
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-md overflow-hidden transition-colors duration-300">
+    <div className="glass rounded-2xl overflow-hidden transition-colors duration-300">
       {/* Header Background */}
       <div className="relative h-32 bg-cover bg-center">
         <img
@@ -60,7 +60,7 @@ function Miniprofile() {
         <div className="mt-6 mb-6">
           <Link
             to={`/profile/${authUser?._id}`}
-            className="block text-center bg-sky-500 hover:bg-sky-600 text-white font-medium py-2.5 rounded-2xl transition-colors duration-200">
+            className="block text-center bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-2.5 rounded-2xl transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
             View Profile
           </Link>
         </div>

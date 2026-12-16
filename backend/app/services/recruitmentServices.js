@@ -36,8 +36,19 @@ export const getRecruitmentById = async (id) => {
     .populate("applications.applicant", "name email");
 };
 
-export const getAllJobPostings = async () => {
-  return await recruitment.find();
+// Open posts for the job board. Applications (and the CVs in them) stay private:
+// readers only learn how many there are and whether they applied themselves.
+export const getAllJobPostings = async (viewerId) => {
+  const jobs = await recruitment
+    .find({ isActive: true, expiresAt: { $gt: new Date() } })
+    .sort({ isUrgent: -1, postedAt: -1 })
+    .populate("author", "name image currentPost")
+    .lean();
+  return jobs.map(({ applications = [], ...job }) => ({
+    ...job,
+    applicationCount: applications.length,
+    appliedByMe: Boolean(viewerId) && applications.some((a) => a.applicant?.toString() === viewerId.toString()),
+  }));
 };
 
 export const updateJobPosting = async (id, updateData, authorId) => {
@@ -110,6 +121,7 @@ export const searchJobPostings = async (searchTerm, filters = {}) => {
       ...filters,
       isActive: true,
     })
+    .select("-applications")
     .sort({ score: { $meta: "textScore" }, isUrgent: -1 })
     .limit(20);
 };
@@ -128,7 +140,7 @@ export const expireOldJobPostings = async () => {
     { $set: { isActive: false } }
   );
 };
-export const addResumeToApplication = async (jobId, applicantId) => {
+export const addResumeToApplication = async (jobId, applicantId, coverLetter = "") => {
   try {
     // Validate inputs
     if (!jobId || !applicantId) {
@@ -163,6 +175,7 @@ export const addResumeToApplication = async (jobId, applicantId) => {
       jobPosting.applications[existingApplicationIndex] = {
         ...jobPosting.applications[existingApplicationIndex].toObject(),
         resume: applicant.resume,
+        coverLetter,
         status: "updated", // or "updated" if you prefer
         updatedAt: new Date(), // Add update timestamp
       };
@@ -172,7 +185,7 @@ export const addResumeToApplication = async (jobId, applicantId) => {
       jobPosting.applications.push({
         applicant: applicantId,
         resume: applicant.resume,
-
+        coverLetter,
         status: "updated",
         createdAt: new Date(),
       });

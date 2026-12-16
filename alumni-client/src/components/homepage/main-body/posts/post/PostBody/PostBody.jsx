@@ -1,15 +1,17 @@
-import React from "react";
 import ImageGallery from "../ImageGallery/ImageGallery.jsx";
 
 function PostBody({ description, images }) {
+  if (!description?.trim() && !images?.length) return null;
   return (
-    <div className="w-full my-4">
+    <div className="mt-3">
       {description?.trim() && (
-        <p className="text-sm font-light text-gray-800 dark:text-gray-200 w-full whitespace-pre-line">
-          {description}
-        </p>
+        <p className="whitespace-pre-line break-words text-[15px] leading-relaxed">{description}</p>
       )}
-      {images?.length > 0 && <ImageGallery images={images} />}
+      {images?.length > 0 && (
+        <div className="mt-3">
+          <ImageGallery images={images} />
+        </div>
+      )}
     </div>
   );
 }

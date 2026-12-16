@@ -1,53 +1,73 @@
 import { create } from "zustand";
+import { toast } from "sonner";
 import { API_BASE_URL, readError } from "../config/api";
-
 
 export const useRecruitmentStore = create((set, get) => ({
   formOpen: false,
   isLoading: false,
   recruitments: [],
+  loaded: false,
   formError: null,
-  reviewMessage: null,
+  selectedJobId: null,
+  sendingCvId: null,
 
   setFormOpen: (open) => set({ formOpen: open, formError: null }),
 
-  setIsLoading: (loading) => set({ isLoading: loading }),
-
-  setJobs: (jobs) => set({ jobs }),
-
-  setJob: (job) =>
-    set((state) => ({ recruitments: [...state.recruitments, job] })),
+  // Clicking the open job again closes it
+  toggleSelectedJob: (id) => set((s) => ({ selectedJobId: s.selectedJobId === id ? null : id })),
+  closeSelectedJob: () => set({ selectedJobId: null }),
 
   getRecruitments: async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/recruitment`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Failed to fetch jobs");
+      const response = await fetch(`${API_BASE_URL}/recruitment`, { credentials: "include" });
+      if (!response.ok) throw new Error(await readError(response, "Couldn't load jobs"));
       const data = await response.json();
       set({ recruitments: Array.isArray(data.data) ? data.data : [] });
     } catch (error) {
       console.error("Error fetching recruitments:", error);
+      toast.error(error.message || "Couldn't load jobs");
+    } finally {
+      set({ loaded: true });
     }
   },
 
-  reviewResume: async (id) => {
+  // Sends the CV on your profile, with a note, to the person who shared the job.
+  // Returns true once it's sent, so the dialog can close.
+  sendCv: async (id, message) => {
+    set({ sendingCvId: id });
     try {
       const response = await fetch(`${API_BASE_URL}/recruitment/review`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ id, message }),
       });
-      const message = response.ok
-        ? "Your resume was sent for review."
-        : await readError(response, "Could not send your resume");
-      alert(message);
-    } catch (error) {
-      console.error("Error reviewing resume:", error);
-      alert("Could not reach the server");
+      if (!response.ok) {
+        const problem = await readError(response, "Couldn't send your CV");
+        if (/no resume/i.test(problem)) {
+          toast.error("Add a CV to your profile first", {
+            description: "Then you can send it to the people who share jobs here.",
+          });
+        } else toast.error(problem);
+        return false;
+      }
+      const job = get().recruitments.find((j) => j._id === id);
+      set((s) => ({
+        recruitments: s.recruitments.map((j) =>
+          j._id === id
+            ? { ...j, appliedByMe: true, applicationCount: (j.applicationCount ?? 0) + (j.appliedByMe ? 0 : 1) }
+            : j
+        ),
+      }));
+      toast.success(job?.appliedByMe ? "Your CV was sent again" : "Your CV was sent", {
+        description: job?.author?.name ? `${job.author.name} can see it with your message.` : undefined,
+      });
+      return true;
+    } catch {
+      toast.error("Couldn't reach the server");
+      return false;
+    } finally {
+      set({ sendingCvId: null });
     }
   },
 
@@ -66,22 +86,16 @@ export const useRecruitmentStore = create((set, get) => ({
     try {
       const response = await fetch(`${API_BASE_URL}/recruitment/create`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify(jobData),
       });
-      if (!response.ok) {
-        throw new Error(await readError(response, "Failed to create job post"));
-      }
-      const data = await response.json();
-      set({
-        recruitments: [...get().recruitments, data.data],
-        formOpen: false, // close form on success
-      });
+      if (!response.ok) throw new Error(await readError(response, "Couldn't share the job"));
+      set({ formOpen: false });
+      toast.success(`${jobData.position} at ${jobData.company} is up`);
+      await get().getRecruitments();
     } catch (error) {
-      set({ formError: error.message || "Failed to create job post" });
+      set({ formError: error.message || "Couldn't share the job" });
     } finally {
       set({ isLoading: false });
     }

@@ -302,13 +302,15 @@
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, white 60%, transparent),
     0 8px 32px -8px color-mix(in oklab, var(--foreground) 18%, transparent);
-}
-.dark .glass {
-  background-color: color-mix(in oklab, var(--card) 45%, transparent);
-  border-color: color-mix(in oklab, white 10%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 8%, transparent),
-    0 8px 32px -8px rgb(0 0 0 / 0.6);
+  /* Dark mode lives inside the utility so it also applies with variants
+     such as md:glass (a separate .dark .glass rule would miss those) */
+  &:where(.dark, .dark *) {
+    background-color: color-mix(in oklab, var(--card) 45%, transparent);
+    border-color: color-mix(in oklab, white 10%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, white 8%, transparent),
+      0 8px 32px -8px rgb(0 0 0 / 0.6);
+  }
 }
 
 /* Pop-ups (menus, dialogs, lists): the same glass, a bit more opaque so their text stays readable over busy content */
@@ -320,13 +322,15 @@
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, white 60%, transparent),
     0 12px 36px -10px color-mix(in oklab, var(--foreground) 25%, transparent);
-}
-.dark .glass-popover {
-  background-color: color-mix(in oklab, var(--popover) 68%, transparent);
-  border-color: color-mix(in oklab, white 12%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 8%, transparent),
-    0 12px 36px -10px rgb(0 0 0 / 0.7);
+  /* Dark mode lives inside the utility so it also applies with variants
+     such as md:glass-popover (a separate .dark .glass-popover rule would miss those) */
+  &:where(.dark, .dark *) {
+    background-color: color-mix(in oklab, var(--popover) 68%, transparent);
+    border-color: color-mix(in oklab, white 12%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, white 8%, transparent),
+      0 12px 36px -10px rgb(0 0 0 / 0.7);
+  }
 }
 
 /* A tinted glass lens (the navbar's Log in / Log out buttons). Green by
@@ -345,17 +349,19 @@
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, white 85%, transparent),
     inset 0 -1px 0 color-mix(in oklab, var(--tint, var(--primary)) 18%, transparent);
-}
-.dark .glass-tint {
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--tint, var(--primary)) 30%, transparent),
-    color-mix(in oklab, var(--tint, var(--primary)) 14%, transparent)
-  );
-  border-color: color-mix(in oklab, white 14%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
-    inset 0 -1px 0 rgb(0 0 0 / 0.25);
+  /* Dark mode lives inside the utility so it also applies with variants
+     such as md:glass-tint (a separate .dark .glass-tint rule would miss those) */
+  &:where(.dark, .dark *) {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--tint, var(--primary)) 30%, transparent),
+      color-mix(in oklab, var(--tint, var(--primary)) 14%, transparent)
+    );
+    border-color: color-mix(in oklab, white 14%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
+      inset 0 -1px 0 rgb(0 0 0 / 0.25);
+  }
 }
 
 /* Chat bubbles, iMessage style: solid fills, no borders or shadows.

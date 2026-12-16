@@ -108,7 +108,14 @@ const Navbar = () => {
     <nav className="flex items-center justify-between px-5 py-3 font-[Poppins] relative z-40">
       {/* The navbar's glass lives on its own layer: a blur on the nav itself would stop
           the search suggestions and mobile menu from blurring the page beneath them */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 glass rounded-none" />
+      {/* While the burger menu is open the bar turns solid too, so bar and menu
+          read as one opaque sheet over the page */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 -z-10 glass rounded-none ${
+          mobileMenuOpen ? "max-lg:!bg-popover max-lg:![backdrop-filter:none]" : ""
+        }`}
+      />
       <Logo />
       <div className="flex-grow flex justify-center px-4">
         <HistoryButtons />
